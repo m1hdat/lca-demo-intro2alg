@@ -1,0 +1,165 @@
+SEMINAR LCA — KỊCH BẢN THUYẾT TRÌNH
+Môn Tư duy thuật toán | Kịch bản làm slide | 30 phút
+Chủ đề: Lowest Common Ancestor (LCA) — Từ tổ tiên chung gần nhất đến các truy vấn trên cây.
+Demo được đặt ngay trong phần thuật toán tương ứng. Slide 1–11 giới thiệu LCA và các cách truy vấn trên cây tĩnh. Slide 12–21 mở rộng sang HLD và cập nhật dữ liệu trên đường đi. Slide 22–23 dành cho benchmark, so sánh và tổng kết.
+I. Mục tiêu và thông điệp seminar
+● Đặt bài toán cụ thể; định nghĩa LCA và chứng minh tính chất quan trọng của đường đi trên cây.
+● Giải thích vì sao cần tối ưu từ phương pháp duyệt cha O(n) sang Binary Lifting O(log n) mỗi truy vấn.
+● Giới thiệu một hướng giải khác: Euler Tour biến LCA thành RMQ; tận dụng kiến thức RMQ của nhóm thuyết trình trước.
+● Mở rộng từ câu hỏi “tổ tiên chung là ai?” sang truy vấn max/sum trên đường đi bằng HLD + Segment Tree.
+● Đánh giá độ phức tạp thời gian, bộ nhớ và benchmark có phương pháp; kết thúc bằng tiêu chí lựa chọn thuật toán.
+Thông điệp: LCA không chỉ là một bài toán độc lập; đó là điểm xuất phát cho nhiều phép xử lý trên cây. Các kỹ thuật có vai trò khác nhau, không phải đơn thuần là thuật toán sau thay thế thuật toán trước.
+II. Tình huống minh họa cho phần mở đầu
+A. Giải đấu loại trực tiếp — mở bài thu hút, dễ tương tác
+Mỗi lá là đội tuyển, các node bên trên là trận đấu/nhánh đấu. Hỏi: “Hai đội ở hai vị trí này sớm nhất có thể gặp nhau ở trận nào?” Tổ tiên chung gần nhất của hai lá tương ứng với trận đấu chung đầu tiên trong sơ đồ nhánh. Có thể mời cả lớp đoán trong 15–20 giây.
+Ưu điểm: gần gũi, hợp với sinh viên. Hạn chế: khó dẫn tự nhiên đến cập nhật dữ liệu và các truy vấn max trên đường đi.
+B. Hệ thống thư mục — rất sát ngành CNTT
+Hai tệp tin nằm ở hai nhánh thư mục khác nhau. Hỏi: “Thư mục sâu nhất chứa cả hai tệp là thư mục nào?” Đó là LCA trong cây thư mục. Có thể mở rộng thành khoảng cách giữa hai thư mục hoặc quyền truy cập được kế thừa theo cây (với mô hình phân quyền phù hợp).
+Ưu điểm: dễ hiểu, giải thích LCA nhanh. Hạn chế: ít hấp dẫn hơn tình huống có diễn biến và số liệu.
+C. Mạng thiết bị có cấu trúc cây — ví dụ cho phần LCA
+Mỗi node là router/switch/thiết bị trong hệ thống được mô hình hóa dạng cây. Hỏi lần lượt: (1) Hai thiết bị hội tụ tại thiết bị cấp trên nào gần nhất? (2) Đường đi giữa chúng có bao nhiêu cạnh? (3) Nếu mỗi thiết bị có tải xử lý thay đổi theo thời gian, tải lớn nhất trên đường đi là bao nhiêu?
+Ưu điểm: kết nối liền mạch từ LCA → Binary Lifting → khoảng cách → HLD + Segment Tree. Lưu ý khi thuyết trình: đây là mô hình mạng dạng cây; mạng thực tế có thể có chu trình nên không phải mạng nào cũng áp dụng trực tiếp.
+Mở đầu bằng câu hỏi về bảng đấu ở Slide 1, rồi chuyển sang mạng thiết bị dạng cây ở Slide 2. Ví dụ thư mục có thể dùng khi cần thêm một liên hệ ngắn.
+III. Kịch bản theo thứ tự trình chiếu
+00:00–03:00 Đặt vấn đề | 03:00–07:00 LCA cơ bản + demo | 07:00–15:00 Binary Lifting + demo | 15:00–20:00 Euler Tour + RMQ + demo | 20:00–26:00 HLD + Segment Tree + demo | 26:00–29:00 Benchmark và so sánh | 29:00–30:00 Kết luận.
+1. Đặt vấn đề và động lực — 3 phút | Slide 1–2
+Slide 1 — Hai đội gặp nhau sớm nhất ở vòng nào?
+Mở bằng bảng đấu loại trực tiếp. Tô hai đội và cho lớp đoán vòng sớm nhất chúng có thể gặp nhau. Tô hai nhánh tới trận đấu chung đầu tiên.
+Slide 2 — Từ bảng đấu sang truy vấn trên cây
+Trên cây mạng thiết bị, nêu ba yêu cầu: tìm tổ tiên chung, tính khoảng cách và truy vấn dữ liệu trên đường đi. Từ đó đưa ra lộ trình seminar.
+Lời dẫn gợi ý: “Với vài node, ta có thể đi ngược lên từng cha để tìm điểm chung. Nhưng nếu hệ thống có 100.000 node và rất nhiều truy vấn thì sao? Và nếu mỗi node còn có dữ liệu thay đổi liên tục thì ta phải làm gì?”
+2. LCA cơ bản và phương pháp duyệt cha — 4 phút | Slide 3–4
+Slide 3 — Định nghĩa Lowest Common Ancestor
+Định nghĩa Root, Ancestor, Depth và LCA. LCA là tổ tiên chung có độ sâu lớn nhất. Cây A có gốc 1 và các cạnh (1,2), (1,3), (2,4), (2,5), (5,8), (5,9), (3,6), (3,7), (6,10). Dùng Cây A cho phần LCA ở Slide 3–11. Minh họa LCA(8,7)=1, LCA(8,9)=5 và LCA(5,8)=5.
+● Nhắc tính chất: đường đi đơn duy nhất từ u đến v đi qua w=LCA(u,v); suy ra dist(u,v)=depth[u]+depth[v]−2depth[w]. Chứng minh ngắn bằng tính duy nhất đường đi trong cây.
+Slide 4 — Tìm LCA bằng Parent Array
+Cân bằng độ sâu rồi cho hai node cùng đi lên từng cha đến khi gặp nhau. Truy vấn O(h), xấu nhất O(n).
+● DEMO NGAY: Chọn hai node trên cây, cho người nghe dự đoán LCA; tô màu các bước đi lên. Hiện kết quả ngay trên cùng slide, không chuyển sang terminal.
+Chuyển tiếp: “Đi từng cha một là nguyên nhân gây chậm. Ta có thể nhảy lên nhiều cấp chỉ trong một thao tác không?”
+3. Binary Lifting — thuật toán trọng tâm — 8 phút | Slide 5–8
+Slide 5 — Nhảy theo lũy thừa của hai
+Dùng một nhánh minh họa riêng cho 13 = 8 + 4 + 1. Phân biệt độ dài bước nhảy và số lần nhảy.
+Slide 6 — Tiền xử lý bảng up
+up[u][k] là tổ tiên cách 2^k cạnh. Đặt up[u][0]=parent[u]. Ghép hai bước dài 2^(k−1) để có up[u][k]=up[up[u][k−1]][k−1]. Dùng một bảng nhỏ của 2–3 node để giải thích.
+Slide 7 — Truy vấn LCA bằng Binary Lifting
+Hai pha: (i) nâng node sâu hơn tới cùng depth, nếu trùng thì trả ngay, (ii) duyệt k giảm dần, chỉ nhảy khi hai tổ tiên ở mức k khác nhau. Cuối cùng lấy parent.
+● DEMO NGAY: LCA(8,7). Nâng 8→5; tại k=1, tổ tiên của 5 và 7 đều là 1 nên không nhảy; tại k=0, 2 khác 3 nên nhảy 5→2, 7→3; kết quả parent[2]=1.
+Slide 8 — Tính đúng đắn và chi phí của Binary Lifting
+Sau khi cân bằng depth, nếu hai tổ tiên thử khác nhau thì cả hai vẫn ở dưới LCA. Khi xét hết các mức, hai node nằm ngay dưới LCA. Tiền xử lý O(n log n), truy vấn O(log n), bộ nhớ O(n log n).
+Gợi ý trình chiếu: sử dụng nút Next/animation trên cùng hình; không chạy code quá nhanh. Chỉ highlight các dòng lặp chính và vị trí bảng up đang được tra cứu.
+4. Euler Tour + RMQ — hướng giải thứ hai — 5 phút | Slide 9–11
+Slide 9 — Tạo Euler Tour bằng DFS
+Ghi lại đỉnh khi đi xuống và khi quay về. Mỗi cạnh được đi qua hai lần và gốc được ghi ngay từ đầu, tạo 2n−1 phần tử. first[u] là vị trí xuất hiện đầu tiên của u.
+Slide 10 — Đưa LCA về RMQ
+LCA(u,v) là node có depth nhỏ nhất trong đoạn giữa first[u] và first[v]. DFS phải qua LCA để đổi nhánh và vẫn ở trong cây con của LCA cho tới lúc gặp điểm cuối. Segment Tree hoặc Sparse Table lưu vị trí đạt độ sâu nhỏ nhất.
+● DEMO NGAY: Trên Cây A, DFS duyệt các con theo ID tăng dần. Với LCA(8,10), first[8]=5 và first[10]=13 (chỉ số từ 0). Tô đoạn Euler [5,13] và chọn đỉnh 1 có độ sâu nhỏ nhất là 0.
+Slide 11 — So sánh hai cách giải RMQ
+Euler Tour + Segment Tree: xây O(n), truy vấn O(log n). Euler Tour + Sparse Table: tiền xử lý O(n log n), truy vấn O(1) trên dữ liệu tĩnh. RMQ là bài toán. Segment Tree và Sparse Table là hai cách giải.
+Chuyển ý: Ta đã tìm tổ tiên chung trên Cây A. Sang HLD, nhóm dùng Cây B ở Hình 1 để minh họa truy vấn tải xử lý trên đường u–v khi giá trị các đỉnh thay đổi.
+Cầu nối với nhóm trình bày RMQ trước: “Các bạn đã biết cách trả lời min trên một đoạn; ở đây chúng ta chỉ cần biết cách biến dữ liệu trên cây thành đoạn mảng để RMQ xử lý.” Không giảng lại toàn bộ Sparse Table.
+5. Heavy Light Decomposition và Segment Tree — 6 phút | Slide 12–21
+Slide 12–21 dùng Cây B ở Hình 1. Đỉnh 8 có cha là 4 trên Cây B và cha là 5 trên Cây A. Hình 2 tô đỏ các cạnh nặng của Cây B. Ý tưởng chính: cắt cây thành các chuỗi theo con nặng để mỗi đường đi được xử lý bằng O(log n) đoạn trên Segment Tree.
+Cây B dùng cho Slide 12–21
+
+
+Hình 1
+Hình 2
+Slide 12 — Từ Binary Lifting đến truy vấn đường đi
+Trên slide: max(u → v) = max(max(u → LCA), max(v → LCA)). Với trọng số cạnh tĩnh, Binary Lifting lưu max của các cạnh trong mỗi bước nhảy để trả lời truy vấn trong O(log n).
+Ví dụ trên Cây B: các cạnh của đường 8 → 10 có trọng số 3, 9, 5, 7, 15, 12, nên max trọng số cạnh là 15. Sang Slide 13, giá trị cần truy vấn là tải xử lý tại từng đỉnh. Slide 19 gán bộ tải riêng để minh họa cập nhật.
+Slide 13 — Vấn đề cập nhật
+Bài toán: 
+Cho một cây có tối đa 10⁵ đỉnh. Mỗi đỉnh là một thiết bị và giá trị của đỉnh biểu diễn tải xử lý hiện tại.
+Ta cần xử lý tối đa 10⁵ truy vấn, gồm hai loại sau.
+● Loại 1 : Thay đổi giá trị tại đỉnh i thành x
+● Loại 2: Tìm tải xử lý lớn nhất trong các đỉnh trên đường đi từ u đến v.
+So sánh để đưa lên slideDuyệt trực tiếp: cập nhật O(1) khi gán vào mảng giá trị. Một truy vấn max tốn O(n) trong trường hợp xấu nhất, tổng O(nq) nếu có q truy vấn max.Xây lại bảng max của Binary Lifting: một truy vấn max tốn O(log n) sau tiền xử lý. Xây lại bảng sau mỗi cập nhật tốn O(n log n).
+Nhận xét: Cả hai đều quá chậm. Ta cần một cấu trúc dữ liệu nào đó để việc cập nhật chỉ tốn O(log n) thôi thì mới được.
+Slide 14 — Gợi ý từ mảng
+Với Segment Tree trên mảng, mỗi lần cập nhật một phần tử và mỗi lần truy vấn max trên một đoạn đều tốn O(log n).
+Bài toán cho dữ liệu trên cây. Ta cần trải phẳng cây thành mảng để dùng Segment Tree.
+Ý tưởng : Vì cây không phải đường thẳng nên ta thực hiện cắt cây thành nhiều đường thẳng và mỗi đường thẳng là một đoạn của mảng
+Slide 15 — Vì sao cách cắt chuỗi quan trọng?
+Hình: cây “xương cá” có một đường dọc dài, mỗi đỉnh trên đó có thêm một lá bên cạnh. Vẽ hai phiên bản:
++ Chọn sai (luôn nối xuống lá): đường từ đáy lên gốc cắt qua khoảng n/2 chuỗi.
++ Chọn theo con nặng: đường dọc của cây xương cá nằm trọn trong một chuỗi nếu tiếp tục đi theo con trên trục dọc khi hòa kích thước ở cuối.
+Nhận xét: Nếu chọn sai thì mỗi truy vấn phải duyệt O(n) đoạn, không tốt hơn cách duyệt đơn thuần. Ta cần quy tắc chọn cạnh để giới hạn số chuỗi. Quy tắc ở slide tiếp theo dựa vào kích thước cây con.
+Slide 16 — Con nặng và con nhẹ
+Định nghĩa:
++ sz[u]: số đỉnh trong cây con gốc u.
++ Con nặng của u là con có sz lớn nhất. Trong demo Cây B, khi bằng nhau chọn con có ID nhỏ hơn.
++ Cạnh từ u xuống con nặng là cạnh nặng, các cạnh còn lại là cạnh nhẹ.
++ Các cạnh nặng nối liền nhau tạo thành một chuỗi nặng.
+Dùng Hình 2 và bảng kích thước cây con. Theo thứ tự đỉnh 1–10, sz = [10, 5, 4, 3, 1, 3, 1, 1, 1, 1].
+Slide 17 — Vì sao đường đi chỉ qua O(log n) chuỗi?
+Mình cần chứng minh mọi đường đi chỉ cắt qua ít chuỗi
+Ta thấy rằng
++ Nếu v là con nhẹ của u thì sz[v] < sz[u] / 2.
++ Lý do: sz[v] ≤ sz[con nặng] và sz[v] + sz[con nặng] < sz[u].
++ Đi từ gốc xuống, mỗi lần qua cạnh nhẹ thì sz giảm hơn một nửa: n, n/2, n/4, ... nên có không quá log₂ n cạnh nhẹ.
++ Đường u–v gồm hai nửa u → LCA và LCA → v, nên cắt qua O(log n) chuỗi.
+Với n ≤ 10⁵, mỗi nửa đường đi có tối đa ⌊log₂(10⁵)⌋ = 16 cạnh nhẹ.
+Slide 18 — Sắp xếp chuỗi vào mảng
+Trên Cây B, DFS lần 2 luôn đi vào con nặng trước. Đánh số pos từ 1, nên đỉnh được thăm thứ i có pos = i.
+head[u]: đỉnh trên cùng của chuỗi chứa u.
+Segment Tree dựng trên mảng a[pos[u]] = value[u]. Mỗi ô ứng với giá trị của một đỉnh. Cây đoạn tổng hợp max trên từng đoạn mảng.
+
+Theo chỉ số bắt đầu từ 1 trong ảnh, chuỗi [1, 2, 4, 7] chiếm [1, 4] và chuỗi [3, 6, 9] chiếm [7, 9]. Vì đi con nặng trước nên chuỗi không bị ngắt quãng. Segment Tree lưu giá trị các đỉnh trên mảng theo pos.
+Slide 19 — Chạy tay từ đỉnh 8 đến đỉnh 10
+Trên Cây B, lấy đoạn từ head đến đỉnh ở phía có head sâu hơn, rồi nhảy lên cha của head đó. Khi hai head sâu bằng nhau, demo xử lý phía u trước. Khi cùng chuỗi, lấy đoạn giữa hai đỉnh.
+
+Bảng đã hiệu chỉnh để đưa lên Slide 19Bước   (u, v)    Đoạn pos    Đỉnh lấy   Max1      (8, 10)   [5, 5]      8          62      (4, 10)   [10, 10]    10         103      (4, 6)    [7, 8]      3, 6       84      (4, 1)    [1, 3]      1, 2, 4    7Ảnh gốc ghi [7, 7] ở bước 3. Dùng [7, 8] trên slide vì pos[3]=7 và pos[6]=8. Bốn đoạn phủ đúng đường 8–4–2–1–3–6–10. Đỉnh nông hơn ở bước cuối là 1, chính là LCA.
+Demo cập nhật trên Cây B: gán tải cho các đỉnh 8, 4, 2, 1, 3, 6, 10 lần lượt là 6, 3, 7, 4, 5, 8, 10. Lấy max của bốn đoạn: max(6, 10, 8, 7) = 10. Sau update value[10] = 1, kết quả là max(6, 1, 8, 7) = 8.
+Slide 20 — Mã giả truy vấn và cập nhật
+
+Mã giả đã hiệu chỉnh để đưa lên Slide 20Tiền xử lý theo Slide 16 và Slide 18. DFS đầu tính sz và heavy. Đặt cur = 1 trước DFS thứ hai, gán pos[u] = cur rồi tăng cur, duyệt con nặng trước. Dựng Segment Tree trên mảng a.queryMax(u, v):                         # xem Slide 19    ans = −∞    while head[u] ≠ head[v]:        if depth[head[u]] < depth[head[v]]:            swap(u, v)        ans = max(ans, segMax(pos[head[u]], pos[u]))        u = parent[head[u]]    if depth[u] > depth[v]:        swap(u, v)    return max(ans, segMax(pos[u], pos[v]))Cập nhật tải tại đỉnh s bằng segUpdate(pos[s], x). Ảnh gốc dùng nhãn A5/A7/A8, tương ứng Slide 16/18/19.
+Slide 21 — Phân tích độ phức tạp của HLD
+
+Tiền xử lý và bộ nhớ O(n). Cập nhật một đỉnh O(log n). Truy vấn max/sum đi qua O(log n) đoạn, mỗi đoạn hỏi Segment Tree trong O(log n), nên tổng là O(log² n). Nếu chỉ tìm LCA, HLD dùng head, parent và depth trong O(log n).
+Với dữ liệu tĩnh, Binary Lifting có thể lưu thêm max để xử lý truy vấn đường đi. Với cập nhật giá trị đỉnh, HLD kết hợp Segment Tree hỗ trợ cập nhật O(log n). Tiếp theo, tách hai tác vụ này khi benchmark.
+6. Benchmark và so sánh — 3 phút
+Slide 22 — Benchmark thuật toán LCA và truy vấn đường đi
+● So sánh cùng tác vụ LCA trên cây cố định: duyệt cha, Binary Lifting, Euler Tour + Segment Tree, Euler Tour + Sparse Table; có thể bổ sung HLD tìm LCA nếu nhóm đã cài.
+● Đo riêng tiền xử lý và truy vấn. Đề xuất n=10.000 và 100.000; q=10.000 và 100.000; cây dây, cây cân bằng và cây ngẫu nhiên. Dùng cùng dữ liệu và cùng danh sách cặp (u,v), lặp nhiều lượt.
+● Kiểm tra tất cả thuật toán cho đáp án giống nhau trước khi đo. Báo cáo thời gian thực đo, môi trường chạy, cấu hình compiler, bộ nhớ nếu đo được. Không điền số liệu giả định.
+● Benchmark riêng cho path max động: đối chiếu HLD + Segment Tree với cách duyệt từng node trên đường đi. Không đặt kết quả path max chung bảng với tốc độ LCA vì là hai tác vụ khác nhau.
+Khung kết luận so sánh: Duyệt cha đơn giản; Binary Lifting linh hoạt và tốt cho nhiều truy vấn; Euler + Sparse Table thích hợp cho LCA tĩnh số lượng truy vấn lớn; HLD dành cho truy vấn/cập nhật dữ liệu trên đường đi.
+7. Tổng kết — 1 phút
+Slide 23 — Chọn thuật toán theo yêu cầu bài toán
+Trả lời ba câu: Khi nào chỉ cần duyệt cha? Khi nào nên chọn Binary Lifting hay Euler + RMQ? Khi nào bài toán đã vượt khỏi LCA và cần HLD + Segment Tree? Chốt bằng sơ đồ các kỹ thuật theo vai trò, không gọi HLD là một phiên bản LCA nhanh hơn.
+IV. Bộ demo và tài nguyên nên chuẩn bị trước seminar
+● Demo 1 (LCA cơ bản): chọn hai node, animate đường đi lên cha, đánh dấu nơi gặp nhau.
+● Demo 2 (Binary Lifting): hiển thị depth[u], depth[v], k đang xét, bảng up nhỏ và vị trí sau từng bước nhảy.
+● Demo 3 (Euler Tour): DFS phát sáng các node theo lượt, tô vùng first[u]..first[v] và phần tử có depth nhỏ nhất.
+● Demo 4 (HLD): tô màu heavy chains trên cây và các chỉ số pos tương ứng; khi query thì highlight từng đoạn mảng, cập nhật max tích lũy.
+Cây A được định nghĩa ở Slide 3. Cây B nằm ở Hình 1 và các cạnh nặng tương ứng nằm ở Hình 2. Euler Tour trên Cây A dùng chỉ số từ 0. Demo chính HLD trên Cây B dùng pos từ 1.
+Khuyến nghị: demo được chuẩn bị sẵn bằng animation/slides hoặc chương trình trực quan; thao tác bấm Next cho từng bước. Live code không nên là cách trình bày chính vì dễ mất nhịp.
+Ví dụ HLD bổ sung trên cây ở Slide 3
+Nếu làm lại demo trên cây ở Slide 3, thứ tự pos = 0..9 là [1,2,5,8,9,4,3,6,10,7]. Với queryMax(9,10), truy vấn lần lượt [4,4] (node 9), [6,8] (node 3,6,10) và [0,2] (node 1,2,5). Với giá trị theo thứ tự pos là [4,7,2,6,9,3,5,8,10,1], ba query trả về 9,10,7 và max=10. Thử update value[10]=1 rồi hỏi lại.
+Bài tập vận dụng
+CSES 1135 Distance Queries
+Codeforces 832D Misha, Grisha and Underground
+Codeforces 191C Fools and Roads
+Codeforces 609E Minimum spanning tree for each edge
+Codeforces 613D Kingdom and its Cities
+V. Câu hỏi phản biện và lưu ý học thuật
+● Vì sao bước cân bằng depth bằng Binary Lifting chỉ O(log n), dù cây có thể là một đường thẳng?
+● Vì sao khi up[u][k] == up[v][k] ta không nhảy đồng thời ở pha thứ hai?
+● Euler Tour đưa về RMQ trên độ sâu hay ID node? Nếu dùng Segment Tree thì node lưu giá trị hay vị trí?
+● LCA có phụ thuộc vào gốc cây không? Có; cần cố định gốc khi định nghĩa quan hệ tổ tiên.
+● HLD có bắt buộc phải dùng Segment Tree không? Không khi chỉ tìm LCA; có thể dùng cấu trúc thích hợp cho path aggregates.
+● O(log² n) của HLD xuất phát từ đâu? O(log n) đoạn cần xử lý × O(log n) cho mỗi range query.
+● Nếu nhóm RMQ đã trình bày Sparse Table, chỉ nhắc công thức và ứng dụng vào Euler Tour, tránh lặp lại bài trước.
+VI. Gợi ý phân chia nhiệm vụ và tiêu chí hoàn thiện
+Với nhóm bốn người, có thể chia: (1) mở bài + LCA cơ bản; (2) Binary Lifting; (3) Euler Tour
++ RMQ; (4) HLD + phần benchmark. Hai thành viên mạnh CP phụ trách kiểm tra tính đúng đắn, test và benchmark; mọi thành viên cùng tập nói, giải thích được demo của phần mình.
+Checklist trước khi chốt: (1) mỗi thuật toán có một ví dụ hoạt động; (2) code không xuất hiện quá dày; (3) benchmark có phương pháp và số liệu thật; (4) phân biệt rõ LCA, RMQ, HLD; (5) có độ phức tạp thời gian lẫn bộ nhớ; (6) một câu dẫn nối logic giữa mỗi phần.
+VII. Tài liệu tham khảo
+CP-Algorithms — Lowest Common Ancestor: Binary Lifting:
+https://cp-algorithms.com/graph/lca_binary_lifting.html
+CP-Algorithms — Lowest Common Ancestor (Euler Tour + RMQ):
+https://cp-algorithms.com/graph/lca.html
+CP-Algorithms — Heavy-Light Decomposition: https://cp-algorithms.com/graph/hld.html
+CP-Algorithms — Sparse Table: https://cp-algorithms.com/data_structures/sparse-table.html
+VNOI Wiki — Tài liệu cấu trúc dữ liệu và thuật toán: https://vnoi.info/wiki/
+Ghi chú cho nhóm làm slide: Các mốc 30 phút là thời lượng dự kiến. Ưu tiên demo theo nhịp đã ghi và dùng các ví dụ bổ sung nếu còn thời gian.
