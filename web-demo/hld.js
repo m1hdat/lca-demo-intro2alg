@@ -1,5 +1,6 @@
 /* Deterministic heavy-first decomposition, with an actual segment tree. */
-const TREE_A = '(1,2),(1,3),(2,4),(2,5),(5,8),(5,9),(3,6),(3,7),(6,10)';
+// Shared 15-node tree for the opening examples and all static LCA methods.
+const TREE_A = Array.from({length:14},(_,i)=>`(${Math.floor((i+2)/2)},${i+2})`).join(',');
 const TREE_B = '(1,2),(1,3),(2,4),(2,5),(4,7),(4,8),(3,6),(6,9),(6,10)';
 const LOADS = [0,4,7,5,3,2,8,1,6,2,10];
 const SAMPLE_LOAD_NODES = [5,7,9];

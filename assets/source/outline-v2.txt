@@ -1,0 +1,301 @@
+1. Đặt vấn đề và giới thiệu bài toán LCA
+Slide 1. Bài toán 1 — Giải đấu bóng đá Carabao Cup
+Nội dung:
+Giả sử vòng tứ kết Carabao Cup có 8 đội bóng Ngoại hạng Anh: Arsenal, Chelsea, Liverpool, Tottenham, Manchester City, Newcastle, Manchester United và Aston Villa.
+Đặt vấn đề: Hai đội bóng bất kỳ có thể gặp nhau sớm nhất tại vòng đấu nào?
+Ví dụ:
+Arsenal và Chelsea: Tứ kết.
+Arsenal và Liverpool: Bán kết.
+Arsenal và Manchester United: Chung kết.
+Yêu cầu slide:
+Có hình sơ đồ bảng đấu loại trực tiếp 8 đội (giả định, không phải kết quả bốc thăm thực tế).
+Bảng đấu trình bày nằm ngang, phân nhánh từ trận chung kết bên trái đến 8 đội bên phải.
+Thể hiện đầy đủ 3 vòng: Chung kết → Bán kết → Tứ kết → 8 đội.
+Highlight hai đội bất kỳ và trận đấu sớm nhất mà họ có thể gặp nhau.
+Có thể thêm animation các đường vẽ chiến thắng và cho mu vs mc gặp nhau ở đâu đó :D, rồi cho mu vô địch luôn
+Slide 2. Bài toán 2 — Cấu trúc thư mục dự án phần mềm
+Nội dung:
+Xét một dự án phần mềm có cấu trúc thư mục như sau:
+project/
+├── frontend/
+│   ├── components/
+│   │   ├── Header.tsx
+│   │   └── Sidebar.tsx
+│   └── pages/
+│       ├── Home.tsx
+│       └── Login.tsx
+└── backend/
+    ├── api/
+    │   ├── auth.py
+    │   └── users.py
+    └── services/
+        ├── email.py
+        └── payment.py
+Đặt vấn đề: Thư mục chung gần nhất chứa hai tệp tin bất kỳ là thư mục nào?
+Ví dụ:
+Header.tsx và Sidebar.tsx → components.
+Header.tsx và Home.tsx → frontend.
+Header.tsx và payment.py → project.
+Yêu cầu slide:
+Biểu diễn thư mục theo dạng cây nằm ngang, không dùng hình giao diện File Explorer.
+Giữ nguyên cấu trúc phân nhánh như Slide 1: 1 node gốc → 2 node → 4 node → 8 node lá (Lý do là tui muốn đồng bộ hoá đồ thị từ vd 1, 2 sang slide 3).
+Sử dụng biểu tượng thư mục và tệp tin; highlight hai tệp và thư mục chung gần nhất.
+Có animation thì tốt
+Slide 3. Mô hình hóa và giới thiệu bài toán LCA
+Nội dung:
+Từ hai ví dụ trên, nhận thấy cả hai đều có thể biểu diễn bằng đồ thị dạng cây có gốc (Rooted Tree).
+Điểm chung:
+Các đối tượng được tổ chức theo cấu trúc phân cấp.
+Hai node có thể có nhiều tổ tiên chung.
+Mục tiêu là tìm tổ tiên chung gần hai node đó nhất.
+Giới thiệu Lowest Common Ancestor (LCA) — Tổ tiên chung gần nhất.
+Cho cây có gốc và hai node u, v, Khi đó LCA(u,v) là tổ tiên chung có độ sâu lớn nhất của hai node.
+Yêu cầu slide:
+Chuyển từ hai hình minh họa trước sang một cây nhị phân trừu tượng, giữ nguyên hình dạng.
+Loại bỏ tên đội bóng, thư mục và thay bằng các node được đánh số theo từng tầng.
+Node gốc là 1; tầng tiếp theo 2, 3; tiếp theo 4, 5, 6, 7; tầng lá 8–15.
+Minh họa các truy vấn LCA(8,9)=4, LCA(8,11)=2, LCA(8,15)=1.
+Sử dụng cây này làm ví dụ xuyên suốt cho Parent, Binary Lifting và Euler Tour + RMQ.
+Chuyển sang phần 2: Đặt bài toán tổng quát: Với cây có n node và nhiều truy vấn (u,v), làm thế nào tìm LCA hiệu quả?
+2. CÁC HƯỚNG TIẾP CẬN VÀ TÌM LCA
+Mục tiêu: Giới thiệu ba phương pháp tìm LCA với độ phức tạp truy vấn lần lượt là O(n), O(log n) và O(1). Mỗi phương pháp có ví dụ minh họa và phân tích độ phức tạp.
+Slide 4. Phương pháp 1 — Parent Array: O(n)
+Nội dung:
+Ý tưởng đơn giản nhất là sử dụng mảng parent[u] lưu cha trực tiếp của mỗi node và depth[u] lưu độ sâu của node đó.
+Định nghĩa và tiền xử lý:
+parent[u] là cha trực tiếp của u; depth[u] là số cạnh từ gốc đến u. Quy ước gốc 1 có parent[1] = 0, depth[1] = 0; node 0 là sentinel, không thuộc cây. Duyệt DFS/BFS từ gốc để tính hai mảng. Code C++ minh họa (adj là danh sách kề của cây):
+void dfs(int u, int p) {
+    parent[u] = p;
+    for (int v : adj[u]) {
+        if (v == p) continue;
+        depth[v] = depth[u] + 1;
+        dfs(v, u);
+    }
+}
+// Khởi tạo depth[1] = 0; gọi dfs(1, 0).
+Quy trình tìm LCA(u,v):
+Đưa hai node về cùng độ sâu bằng cách liên tục di chuyển node sâu hơn lên cha.
+Cho hai node cùng di chuyển lên cha cho đến khi gặp nhau.
+Node gặp nhau chính là LCA.
+Ví dụ: Tìm LCA(8,11) trên cây đã đánh số.
+Ban đầu: u = 8, v = 11, cùng độ sâu 3.
+Lần 1: u = 4, v = 5.
+Lần 2: u = 2, v = 2.
+Kết quả: LCA(8,11) = 2.
+Độ phức tạp:
+Tiền xử lý parent, depth: O(n).
+Truy vấn: O(h), xấu nhất O(n).
+Bộ nhớ: O(n).
+Bổ sung về cài đặt và động lực cải tiến:
+Code truy vấn Parent Array (đặt bên cạnh demo):
+Cân bằng depth rồi đi lên đồng thời. Sau pha 1, hai node cùng độ sâu và LCA không đổi; lần gặp đầu tiên khi cùng đi lên chính là tổ tiên chung sâu nhất.
+int lca(int u, int v) {
+    while (depth[u] > depth[v]) u = parent[u];
+    while (depth[v] > depth[u]) v = parent[v];
+    while (u != v) {
+        u = parent[u];
+        v = parent[v];
+    }
+    return u;
+}
+Với cây có chiều cao h, mỗi lần gọi parent chỉ đi lên đúng 1 cạnh. Nếu phải lặp lại cho nhiều truy vấn, phần tốn thời gian là số lần nhảy, không phải thao tác so sánh.
+Từ đây đặt câu hỏi: “Có thể trả lời yêu cầu đi lên d cấp mà không phải lặp d lần không?” Đây là cầu nối tự nhiên sang Binary Lifting, thay vì chuyển thẳng sang công thức up.
+Minh họa trường hợp xấu nhất:
+Cây 15 node cân bằng chỉ có chiều cao 3, nên không thể hiện được O(n). Dùng thêm hình cây dây ngắn để chỉ ra h = n−1; một truy vấn giữa gốc và lá sâu nhất cần n−1 bước đi lên. Giữ cây 15 node cho demo chính.
+Yêu cầu slide:
+Hiển thị cây 15 node bên trái, pseudocode ngắn bên phải.
+Dùng hai màu để thể hiện quá trình di chuyển từ node 8 và 11 lên cha.
+Minh họa từng lần di chuyển, không hiện kết quả ngay lập tức.
+Kết thúc bằng câu hỏi: Nếu cây có 100.000 node và rất nhiều truy vấn, liệu có cách nào tránh phải đi từng cạnh?
+Slide 5. Phương pháp 2 — Binary Lifting: Ý tưởng và tiền xử lý
+Nội dung:
+Thay vì chỉ lưu cha trực tiếp, Binary Lifting lưu trước các tổ tiên cách node hiện tại một số cạnh là lũy thừa của 2.
+Định nghĩa:
+up[u][k] = tổ tiên của node u cách 2^k cạnh.
+Ví dụ:
+up[u][0]: đi lên 1 cạnh.
+up[u][1]: đi lên 2 cạnh.
+up[u][2]: đi lên 4 cạnh.
+up[u][3]: đi lên 8 cạnh.
+Công thức tiền xử lý:
+up[u][k] = up[up[u][k-1]][k-1]
+Như vậy, nếu cần đi lên 13 cạnh, ta có thể thực hiện các bước nhảy 8 + 4 + 1 thay vì di chuyển 13 lần.
+Bổ sung — nguồn gốc công thức up và tính đúng đắn:
+Vì mọi số nguyên d đều biểu diễn được dưới dạng tổng các lũy thừa 2 (ví dụ 13 = 8 + 4 + 1), nếu biết tổ tiên cách 1, 2, 4, 8, ... cạnh, ta có thể đi lên d cấp bằng O(log n) lần tra bảng. Với cây mẫu chỉ sâu 3 cạnh, nên dùng hình nhánh dài riêng để minh họa d = 13.
+Định nghĩa up[u][k] là tổ tiên cách 2^k cạnh. Muốn đi lên 2^k cạnh, chia thành HAI lần đi lên 2^(k−1) cạnh: từ u tới x=up[u][k−1], rồi từ x tới up[x][k−1]. Suy ra up[u][k] = up[up[u][k−1]][k−1].
+Chứng minh ngắn bằng quy nạp theo k: k=0 đúng vì up[u][0]=parent[u]; nếu mức k−1 đã cho tổ tiên cách 2^(k−1) cạnh thì ghép hai bước như trên cho đúng 2^k cạnh. Quy ước các tổ tiên không tồn tại được biểu diễn bằng node 0; up[0][k] = 0 với mọi k.
+Chốt chi phí: có n node × khoảng log₂n mức k, mỗi ô tính O(1) từ hai ô mức trước ⇒ tiền xử lý O(n log n), không phải O(n²).
+Code xây bảng up (C++):
+LOG = floor(log₂(n)) + 1, các mức k chạy từ 0 đến LOG−1. Khởi tạo up[0][k] = 0 cho mọi k; parent và depth lấy từ DFS ở phương pháp 1. Bảng minh họa: node 8 có up[8][0..3] = [4, 2, 0, 0] (nhảy 4 cạnh không có tổ tiên); node 7 có [3, 1, 0, 0]. Tính từng cột k từ trái sang phải.
+for (int u = 1; u <= n; ++u)
+    up[u][0] = parent[u];
+for (int k = 1; k < LOG; ++k)
+    for (int u = 1; u <= n; ++u)
+        up[u][k] = up[up[u][k-1]][k-1];
+Yêu cầu slide:
+Giữ cây đã đánh số, minh họa các bước nhảy 1, 2, 4 cấp trên một nhánh của cây minh họa mở rộng nếu cần.
+Có bảng nhỏ mô tả up[u][k] của một vài node trong cây 15 node.
+Highlight công thức xây dựng bảng up.
+Phân biệt rõ số cạnh được nhảy và số thao tác nhảy.
+Slide 6. Binary Lifting — Truy vấn LCA
+Nội dung:
+Quá trình tìm LCA gồm hai bước:
+Cân bằng độ sâu: Sử dụng các bước nhảy nhị phân để đưa hai node về cùng depth.
+Tìm tổ tiên chung: Xét các mức nhảy từ lớn xuống nhỏ. Nếu up[u][k] != up[v][k], nhảy cả hai node lên. Khi hai node nằm ngay dưới LCA, trả về cha chung của chúng.
+Nếu hai node trùng nhau sau khi cân bằng độ sâu thì trả về node đó ngay.
+Code truy vấn Binary Lifting (C++):
+Tách hai pha khi trình chiếu, highlight dòng đang chạy cùng ô up tương ứng. Nếu hai node đã trùng nhau sau cân bằng depth, trả về ngay.
+int lca(int u, int v) {
+    if (depth[u] < depth[v]) swap(u, v);
+    int d = depth[u] - depth[v];
+    // Pha 1: cân bằng độ sâu
+    for (int k = LOG - 1; k >= 0; --k)
+        if ((d >> k) & 1) u = up[u][k];
+    if (u == v) return u;
+    // Pha 2: nhảy đồng thời
+    for (int k = LOG - 1; k >= 0; --k) {
+        if (up[u][k] != up[v][k]) {
+            u = up[u][k];
+            v = up[v][k];
+        }
+    }
+    return up[u][0];
+}
+Ví dụ bổ sung: Tìm LCA(8,15), tập trung vào pha nhảy đồng thời.
+Hai node cùng độ sâu 3.
+Xét bước nhảy 2 cạnh: up[8][1] = 2, up[15][1] = 3.
+Vì hai tổ tiên khác nhau nên nhảy: u = 2, v = 3.
+Hai node có cùng cha là 1.
+Kết quả: LCA(8,15) = 1.
+Bổ sung — bất biến để giải thích vì sao thuật toán trả về đúng LCA:
+Pha 1: Khi nâng riêng node sâu hơn tới cùng depth, LCA(u,v) không đổi: ta chỉ bỏ qua các tổ tiên nằm dưới độ sâu của node còn lại, nên chúng không thể là tổ tiên chung. Nếu sau đó u=v thì node ấy chính là LCA.
+Pha 2: Khi u≠v và hai node đã cùng depth, ta giữ bất biến: u và v vẫn thuộc hai nhánh khác nhau ngay dưới tổ tiên chung cần tìm. Nếu up[u][k] ≠ up[v][k], hai điểm đích còn khác nhau nên đều nằm dưới LCA; có thể nhảy cả hai lên mà không vượt qua LCA. Nếu hai tổ tiên bằng nhau, bỏ qua bước nhảy đó vì có thể chạm hoặc vượt LCA.
+Duyệt k từ lớn xuống nhỏ để nhảy xa nhất có thể. Khi kết thúc, không còn phép nhảy nào giữ hai tổ tiên khác nhau; do đó u và v là hai node ngay dưới LCA trên hai nhánh, nên parent[u]=parent[v]=LCA.
+Gợi ý minh họa: đặt cây 15 node bên trái và code bên phải, highlight bất biến “chưa chạm LCA”. Với ví dụ chính (8,7), đồng bộ các bước cân bằng và nhảy với bảng up; ví dụ bổ sung (8,15) minh họa bước nhảy 2 cạnh lên (2,3).
+Ví dụ chính đề xuất: LCA(8,7) — minh họa cả hai pha.
+Ban đầu depth[8]=3, depth[7]=2; d=1 nên nâng 8 lên 4. Sau cân bằng: (u,v)=(4,7). Với LOG=4, k=3 và k=2 đều cho sentinel 0, bỏ qua. k=1: up[4][1]=up[7][1]=1 nên không nhảy. k=0: up[4][0]=2 và up[7][0]=3 khác nhau nên nhảy đến (2,3). Trả về up[2][0]=1. Giữ ví dụ LCA(8,15)=1 ở trên làm ví dụ bổ sung về bước nhảy 2 cạnh; LCA(8,5)=2 có thể dùng nếu còn thời gian.
+Độ phức tạp:
+Tiền xử lý: O(n log n).
+Truy vấn: O(log n).
+Bộ nhớ: O(n log n).
+Yêu cầu slide:
+Minh họa hoạt động của Binary Lifting ngay trên cây 15 node.
+Dùng animation cho từng bước nhảy và highlight giá trị tương ứng trong bảng up.
+Có pseudocode cho hai bước truy vấn, chỉ nhấn mạnh các điều kiện chính.
+Thêm ví dụ ngắn LCA(8,5)=2 để minh họa trường hợp hai node ban đầu khác độ sâu.
+Slide 7. Phương pháp 3 — Euler Tour: Đưa LCA về RMQ
+Nội dung:
+Khác với Binary Lifting, phương pháp này chuyển bài toán tìm LCA trên cây thành bài toán Range Minimum Query (RMQ) trên mảng.
+Sử dụng DFS để xây dựng:
+euler[]: Thứ tự các node được duyệt, bao gồm những lần quay về tổ tiên.
+depth[]: Độ sâu của mỗi node.
+first[u]: Vị trí xuất hiện đầu tiên của node u trong Euler Tour.
+Tính chất quan trọng:
+LCA(u,v) là node có độ sâu nhỏ nhất trong đoạn Euler Tour nằm giữa first[u] và first[v].
+Ký hiệu và code DFS xây Euler Tour:
+Dùng chỉ số mảng 0-based, gốc có depth=0, DFS duyệt con trái trước con phải trong cây mẫu. euler[i] là ID node tại vị trí i; depth[u] là độ sâu node u; D[i] = depth[euler[i]] là độ sâu tại vị trí i; first[u] là lần xuất hiện đầu tiên. RMQ trên D trả về vị trí i, sau đó lấy euler[i]. Đoạn [L,R] có L=min(first[u],first[v]), R=max(first[u],first[v]). Công thức: LCA(u,v)=euler[argmin_{L≤i≤R} D[i]].
+void dfsEuler(int u, int p) {
+    first[u] = euler.size();
+    euler.push_back(u);
+    for (int v : adj[u]) {
+        if (v == p) continue;
+        depth[v] = depth[u] + 1;
+        dfsEuler(v, u);
+        euler.push_back(u);
+    }
+}
+// Gọi dfsEuler(1, 0) với depth[1] = 0.
+// D[i] = depth[euler[i]] sau khi DFS.
+Ví dụ: LCA(8,11).
+Với cây 15 node, xét đoạn Euler Tour:
+[8, 4, 9, 4, 2, 5, 10, 5, 11]
+Độ sâu tương ứng:
+[3, 2, 3, 2, 1, 2, 3, 2, 3]
+Độ sâu nhỏ nhất trong đoạn là 1, tương ứng với node 2. Vì vậy LCA(8,11) = 2.
+Bổ sung — chứng minh vì sao LCA chính là RMQ trên Euler Tour:
+Gọi w=LCA(u,v), giả sử first[u] ≤ first[v]. Xét hành trình DFS từ lần đầu gặp u đến lần đầu gặp v trong Euler Tour (ghi node cả khi đi xuống lẫn khi quay lui).
+Nếu u và v ở hai nhánh khác nhau dưới w, DFS bắt buộc quay lên w để chuyển nhánh. Nhưng DFS chưa thể đi lên cha của w trước khi thăm v, vì v vẫn thuộc cây con của w. Vậy độ sâu nhỏ nhất xuất hiện trên đoạn đó đúng bằng depth[w], và node đạt độ sâu này là w.
+Nếu u là tổ tiên của v, đoạn Euler bắt đầu ngay tại u và DFS đi trong cây con của u cho tới v; depth nhỏ nhất là depth[u]. Khi đó w=u, kết luận vẫn đúng.
+Chú ý: đoạn Euler có thể chứa node không nằm trên đường đi đơn u→v (ví dụ đoạn từ 8 đến 11 có cả 9 và 10); điều này không ảnh hưởng vì các node đó đều sâu hơn w. RMQ lấy MIN THEO DEPTH, rồi trả lại ID node, không lấy min theo nhãn.
+Vì cây được duyệt qua 2(n−1) lượt qua cạnh và ghi node ban đầu một lần, Euler Tour đầy đủ có 2n−1 phần tử.
+Yêu cầu slide:
+Giữ cây 15 node ở phía trên.
+Bên dưới là hai hàng Euler Tour và Depth tương ứng.
+Minh họa quá trình DFS đi xuống và quay về bằng animation.
+Highlight đoạn từ first[8] đến first[11], sau đó đánh dấu phần tử có độ sâu nhỏ nhất.
+Kết nối với kiến thức RMQ mà nhóm khác đã thuyết trình trước đó.
+Slide 8. Euler Tour + Sparse Table: Truy vấn O(1)
+Nội dung:
+Sau khi đưa bài toán LCA về RMQ, ta có thể sử dụng Sparse Table để tìm node có độ sâu nhỏ nhất trên một đoạn.
+Sparse Table tiền xử lý kết quả RMQ của các đoạn có độ dài là lũy thừa của 2.
+Gọi st[k][i] là vị trí trong Euler Tour có độ sâu nhỏ nhất trên đoạn bắt đầu tại i, dài 2^k phần tử.
+Với truy vấn [L,R]:
+Tính len = R-L+1.
+Chọn k = floor(log₂(len)).
+Lấy kết quả từ hai đoạn dài 2^k phủ khoảng [L,R].
+Chọn vị trí có độ sâu nhỏ hơn, rồi trả về node tương ứng trong Euler Tour.
+Bổ sung — vì sao chỉ cần hai khối Sparse Table để có O(1):
+Cho đoạn [L,R] có len=R−L+1, đặt k=floor(log₂len). Khi đó 2^k ≤ len < 2·2^k. Hai khối độ dài 2^k bắt đầu tại L và kết thúc tại R sẽ phủ kín [L,R]; chúng có thể chồng nhau.
+RMQ dùng min nên việc một giá trị xuất hiện hai lần không làm sai kết quả: min(x,x)=x. Chỉ cần so sánh hai ô ST[k][L] và ST[k][R−2^k+1] (mỗi ô lưu vị trí có depth nhỏ nhất), rồi trả về node ở vị trí thắng.
+Ví dụ từ first[8]=3 tới first[11]=11, len=9 ⇒ k=3, hai khối dài 8 là [3,10] và [4,11]. Hai khối phủ đủ đoạn [3,11], dù chồng nhau; min depth thuộc node 2.
+Để thật sự O(1), mảng lg[len] đã được tính trước; nếu gọi log tính lại mỗi query thì cần phân biệt chi phí của phép toán đó trong mô hình triển khai.
+Code truy vấn LCA bằng Sparse Table (C++):
+st[k][i] lưu vị trí có D nhỏ nhất trong đoạn dài 2^k. lg[t] = floor(log₂(t)) được tiền xử lý với lg[1]=0, lg[t]=lg[t/2]+1 khi t≥2. Nhắc nhanh st[0][i]=i và st[k][i]=better(st[k−1][i], st[k−1][i+2^(k−1)]); không cần giảng lại toàn bộ build RMQ.
+int better(int i, int j) {
+    return D[i] <= D[j] ? i : j;
+}
+int lca(int u, int v) {
+    int L = first[u], R = first[v];
+    if (L > R) swap(L, R);
+    int k = lg[R - L + 1];
+    int i = st[k][L];
+    int j = st[k][R - (1 << k) + 1];
+    return euler[better(i, j)];
+}
+Độ phức tạp:
+Euler Tour: O(n).
+Xây Sparse Table: O(n log n).
+Mỗi truy vấn LCA: O(1).
+Bộ nhớ: O(n log n).
+Yêu cầu slide:
+Tận dụng mảng Euler Tour và Depth của Slide 7.
+Minh họa hai đoạn Sparse Table được dùng để trả lời một truy vấn.
+Có thể highlight hai đoạn chồng nhau để giải thích tại sao chỉ cần hai phép tra bảng.
+Không đi sâu xây dựng Sparse Table từ đầu vì lớp đã học RMQ; tập trung vào cách ứng dụng nó để tìm LCA.
+Slide 9. Tổng kết và so sánh các phương pháp
+Nội dung:
+Phương pháp
+Tiền xử lý
+Truy vấn
+Bộ nhớ
+Parent + Depth
+O(n)
+O(n)
+O(n)
+Binary Lifting
+O(n log n)
+O(log n)
+O(n log n)
+Euler Tour + Sparse Table
+O(n log n)
+O(1)
+O(n log n)
+Độ phức tạp truy vấn O(n) là giới hạn trong trường hợp xấu nhất.
+Bổ sung tổng thời gian khi có q truy vấn:
+Parent + Depth: O(n + qh), xấu nhất O(n + qn). Binary Lifting: O(n log n + q log n). Euler Tour + Sparse Table: O(n log n + q). Giữ cột bộ nhớ của bảng hiện tại; có thể thêm cột tổng thời gian khi thiết kế slide. Với ít truy vấn hoặc cây nông, chi phí build và bộ nhớ cũng cần được cân nhắc.
+Nhận xét:
+Parent Array: Đơn giản, dễ triển khai nhưng kém hiệu quả khi cây sâu.
+Binary Lifting: Tận dụng tiền xử lý tổ tiên để nhảy nhanh trên cây, hỗ trợ thêm bài toán tổ tiên thứ k.
+Euler Tour + Sparse Table: Chuyển LCA thành RMQ, phù hợp với cây tĩnh và số lượng truy vấn lớn.
+Bổ sung — kết luận lựa chọn thuật toán, không chỉ nhìn tốc độ truy vấn:
+O(1) là chi phí MỖI truy vấn sau tiền xử lý, không có nghĩa cả quá trình tìm LCA từ đầu tốn O(1). Parent dùng ít bộ nhớ nhất; Binary Lifting còn hỗ trợ tìm tổ tiên thứ k; Euler Tour + Sparse Table phù hợp cho nhiều truy vấn trên cây tĩnh.
+Khi benchmark nên tách thời gian build và query, kiểm tra cùng một tập truy vấn trên cây dây/cân bằng/ngẫu nhiên. Không kết luận Sparse Table luôn chạy thực tế nhanh hơn Binary Lifting chỉ vì Big-O query thấp hơn.
+Yêu cầu slide:
+Trình bày bảng so sánh gọn, làm nổi bật độ phức tạp truy vấn.
+Có thể sử dụng ba màu để phân biệt ba phương pháp.
+Không cần demo mới; chỉ tổng kết những gì đã trình bày.
+Chuyển sang phần tiếp theo:
+Sau khi đã có các phương pháp tìm LCA hiệu quả, đặt câu hỏi: Ngoài tìm tổ tiên chung gần nhất, LCA có thể giúp giải quyết những bài toán nào khác trên cây hoặc đồ thị?
+Đây sẽ là nội dung của phần ứng dụng LCA.
+Lưu ý triển khai slide phần thuật toán:
+Các đoạn code là minh họa C++ riêng cho từng phương pháp, dùng chung quy ước ID node 1..n, gốc 1, sentinel 0. Không ghép các hàm lca trùng tên thành một chương trình. Có thể tách Slide 5 thành ý tưởng và build up; Slide 6 thành hai pha truy vấn và chứng minh; Slide 7 thành xây Euler Tour và chứng minh RMQ. Không cần ép số slide cứng, nhưng giữ đúng luồng Parent → Binary Lifting → Euler Tour + Sparse Table → tổng kết. Trên slide, ưu tiên code cốt lõi, công thức và minh họa; code tiền xử lý phụ có thể đặt ở slide riêng hoặc notes.

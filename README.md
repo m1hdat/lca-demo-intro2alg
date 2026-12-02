@@ -1,16 +1,14 @@
 ﻿# LCA — Nhóm 4
 
-Slide seminar và demo tương tác về **Lowest Common Ancestor**, từ duyệt cha đến Binary Lifting, Euler Tour/RMQ và HLD + Segment Tree.
+Slide seminar và demo tương tác về **Lowest Common Ancestor**, giữ theme nền sáng và màu u/v/LCA nhất quán.
 
 ## Trình chiếu
 
-Tải [slide-lca.html](slide-lca.html) về máy rồi mở bằng **Chrome hoặc Edge**.
+Tải [slide-lca.html](slide-lca.html) rồi mở bằng **Chrome hoặc Edge**.
 
-- Bìa + 24 slide, có ghi chú và các bước minh họa.
-- Demo chọn đỉnh, chạy từng bước, quay lại và cập nhật giá trị.
-- Chạy offline: font, hiệu ứng, demo và số liệu đều nằm trong một file HTML.
-
-**Gửi cho người khác:** chỉ cần gửi `slide-lca.html`.
+- Bìa + **27 slide**, có ghi chú và các bước minh họa.
+- Font, KaTeX, hiệu ứng, demo và benchmark đều nhúng trong HTML, chạy offline.
+- Gửi cho người khác: **chỉ cần gửi `slide-lca.html`**.
 
 | Phím | Chức năng |
 | :--- | :--- |
@@ -22,7 +20,21 @@ Tải [slide-lca.html](slide-lca.html) về máy rồi mở bằng **Chrome ho�
 | `N` / `M` | Ghi chú / Mục lục |
 | `Home` / `End` | Bìa / Trang cảm ơn |
 
-Slide 09: bấm tay 5 bước đầu, bấm tiếp để tự chạy hết DFS. Slide 22: chuyển lần lượt **Chain → Balanced → Random** bằng phím mũi tên.
+## Nội dung
+
+| Phần | Slide |
+| :--- | :--- |
+| Bảng đấu 8 đội → cây thư mục → cây số 1–15 | 01–03 |
+| Parent Array: DFS chuẩn bị, code và demo | 04–05 |
+| Binary Lifting: ý tưởng, build, hai pha truy vấn và chứng minh | 06–10 |
+| Euler Tour, chứng minh RMQ và hai khối Sparse Table | 11–13 |
+| So sánh ba hướng LCA, gộp hai lựa chọn RMQ | 14 |
+| Ứng dụng, HLD + Segment Tree | 15–24 |
+| Benchmark, lựa chọn thuật toán, cảm ơn | 25–27 |
+
+Phần LCA bám [Outline V2](assets/source/outline-v2.txt): dùng chung cây 15 đỉnh, gốc 1 và sentinel 0. Phần HLD giữ cây 10 đỉnh riêng và thuật toán hiện có; có slide chuyển sang tác vụ dữ liệu trên đường đi.
+
+Euler DFS: bấm tay 5 bước đầu, bấm tiếp để tự chạy hết. Benchmark: lần lượt **Chain → Balanced → Random** bằng mũi tên. Mục lục cho phép chọn theo tên slide.
 
 ## Chỉnh sửa & kiểm tra
 
@@ -34,15 +46,19 @@ node verify.cjs
 node verify-motion.cjs
 ```
 
-Bản `slide-lca.html` được tạo lại sau mỗi lần build. Không cần cài package để build hoặc chạy hai bộ kiểm tra trên.
+Không cần cài package cho build và hai bộ kiểm tra trên. Sau mỗi lần sửa, build lại để cập nhật bản offline.
 
 | Thành phần | Nội dung |
 | :--- | :--- |
-| `web-demo/` | Mã nguồn slide, thuật toán và demo |
-| `assets/fonts/` | Font cục bộ và giấy phép |
-| `assets/source/` | Văn bản, hình tham khảo của seminar |
-| `assets/benchmark/results.json` | Kết quả đo và môi trường benchmark |
-| `benchmark.cjs` | Đo lại hiệu năng bằng `node benchmark.cjs` |
-| `verify-browser.cjs` | Kiểm tra trình duyệt, cần Playwright và Edge |
+| `web-demo/seminar-v2.js`, `.css`, `comparison.js` | Nội dung, code, công thức, thứ tự và bố cục phần LCA V2 |
+| `web-demo/algorithms.js` | Lõi Parent, Binary Lifting, Euler + Sparse Table |
+| `web-demo/hld.js` | Lõi HLD + Segment Tree của phần ứng dụng |
+| `assets/source/` | Outline V2 và tư liệu seminar trước đó cho phần ứng dụng |
+| `assets/fonts/`, `assets/vendor/katex/` | Font, KaTeX và giấy phép |
+| `assets/benchmark/results.json` | Số liệu đo và môi trường benchmark |
+| `benchmark.cjs` | Đo lại hiệu năng; chạy build sau khi đo |
+| `tools/` | Các kiểm tra UI và trình duyệt |
 
-Benchmark dùng trung vị 3 lượt đo trên máy cá nhân, không gồm hiệu ứng giao diện và không đo bộ nhớ. Sau khi đo lại, chạy build để cập nhật số liệu vào bản offline.
+`node verify-browser.cjs` cần Playwright và Edge; ảnh kiểm tra lưu ở thư mục tạm. Các phép kiểm tra DOM không thay thế kiểm tra bố cục trên trình duyệt.
+
+Benchmark dùng trung vị 3 lượt đo thật, tách build/query. LCA và HLD path max được so sánh theo hai tác vụ riêng; không đo bộ nhớ hay thời gian animation.

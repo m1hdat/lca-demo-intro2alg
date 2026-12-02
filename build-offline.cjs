@@ -4,8 +4,8 @@ let html=fs.readFileSync('web-demo/index.html','utf8').replace(/^\uFEFF/,'').rep
 html=html.replace(/<link rel="stylesheet" href="([^"]+)">/g,(_,file)=>{
   const css=fs.readFileSync(path.join('web-demo',file),'utf8').replace(/url\(([^)]+)\)/g,(match,url)=>{
     if(/^(data:|https?:)/.test(url))return match;
-    const font=fs.readFileSync(path.resolve('web-demo',url));
-    return `url(data:font/ttf;base64,${font.toString('base64')})`;
+    const font=fs.readFileSync(path.resolve('web-demo',path.dirname(file),url));
+    return `url(data:font/${path.extname(url).slice(1)};base64,${font.toString('base64')})`;
   });return `<style>${css}</style>`;
 });
 const scripts=[];

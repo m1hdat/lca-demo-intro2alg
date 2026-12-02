@@ -2,8 +2,8 @@
 function createLCA(text, root=1) {
 /* ===== 1. Cây mẫu + biến toàn cục (được build lại mỗi khi áp dụng cây mới) ===== */
 const SAMPLE="(1,2), (1,3)\n(2,4), (2,5)\n(5,8), (5,9)\n(3,6), (3,7)\n(6,10)";
-let N,K,ROOT,EDGES,adj,par,dep,first,euler,eDep,up,sp,M,POS;
-const lg=x=>Math.floor(Math.log2(x));
+let N,K,ROOT,EDGES,adj,par,dep,first,euler,eDep,up,sp,M,POS,logs;
+const lg=x=>logs[x];
 const better=(i,j)=>eDep[i]<=eDep[j]?i:j;
 
 /* ===== 2. Đọc cây, kiểm tra hợp lệ, tiền xử lý ===== */
@@ -23,18 +23,19 @@ function build(text,root){
   while(q.length){const x=q.pop();ad[x].forEach(y=>{if(!seen.has(y)){seen.add(y);q.push(y);}});}
   if(seen.size!==n) return `Đồ thị không liên thông/có chu trình: từ gốc ${root} chỉ tới được ${seen.size}/${n} node.`;
 
-  N=n;ROOT=root;adj=ad;K=Math.max(1,Math.ceil(Math.log2(n)));
+  N=n;ROOT=root;adj=ad;K=Math.floor(Math.log2(n))+1;
   par=Array(N+1).fill(0);dep=Array(N+1).fill(0);first=Array(N+1).fill(-1);euler=[];eDep=[];
   (function dfs(v,p){
     par[v]=p;dep[v]=p?dep[p]+1:0;first[v]=euler.length;euler.push(v);eDep.push(dep[v]);
     for(const c of adj[v]) if(c!==p){dfs(c,v);euler.push(v);eDep.push(dep[v]);}
   })(ROOT,0);
   EDGES=[];for(let v=1;v<=N;v++) if(par[v]) EDGES.push([par[v],v]);
-  // up[k][v] = tổ tiên cách v 2^k bước (gốc trỏ về chính nó)
-  up=[Array.from({length:N+1},(_,v)=>v?(par[v]||ROOT):0)];
+  // up[k][v]: ancestor at distance 2^k; sentinel 0 for missing ancestors.
+  up=[Array.from({length:N+1},(_,v)=>par[v]||0)];
   for(let k=1;k<K;k++) up.push(up[k-1].map((x,v)=>v?up[k-1][x]:0));
   // sp[k][i] = chỉ số có độ sâu nhỏ nhất trong euler[i .. i+2^k-1]
   M=euler.length;
+  logs=Array(M+1).fill(0);for(let i=2;i<=M;i++)logs[i]=logs[i>>1]+1;
   sp=[Array.from({length:M},(_,i)=>i)];
   for(let k=1;(1<<k)<=M;k++){sp.push([]);for(let i=0;i+(1<<k)<=M;i++) sp[k].push(better(sp[k-1][i],sp[k-1][i+(1<<(k-1))]));}
   return '';
@@ -109,5 +110,5 @@ const ALGOS={1:algo1,2:algo2,3:algo3};
 
 
 const error=build(text,root); if(error) throw new Error(error);
-return {algo1,algo2,algo3, get n(){return N}, get par(){return par}, get dep(){return dep}, get edges(){return EDGES}, get up(){return up}, get euler(){return euler}, get eDep(){return eDep}, get first(){return first}, get sp(){return sp}, get K(){return K}};
+return {algo1,algo2,algo3, get n(){return N}, get par(){return par}, get dep(){return dep}, get edges(){return EDGES}, get up(){return up}, get euler(){return euler}, get eDep(){return eDep}, get first(){return first}, get sp(){return sp}, get logs(){return logs}, get K(){return K}};
 }
