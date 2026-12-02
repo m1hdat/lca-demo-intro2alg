@@ -102,3 +102,25 @@
 .lca-comparison-foot{display:flex;align-items:center;justify-content:space-between;gap:30px;font-size:27px;line-height:1.35;margin-top:18px;color:var(--muted)}.lca-comparison-foot strong{color:var(--ink)}.lca-comparison-foot .katex{font-size:1em}
 #stage[data-section="lca"] .split>.explain{font-size:29px;line-height:1.4}#stage[data-section="lca"] .split>.explain h3{font-size:34px}
 @media(prefers-reduced-motion:reduce){.source-line{transition:none}}
+.jump-formula-notes{margin:22px 0}
+.jump-equation{display:flex;gap:16px;align-items:baseline;font:500 32px/1.4 'Space Grotesk',sans-serif}.jump-equation sup{font-size:.65em}
+.up-formula-label{font-size:24px;color:var(--muted);margin:18px 0 6px}
+.up-recurrence{display:block;font:500 28px/1.4 'Space Grotesk',sans-serif;white-space:nowrap}
+.notation-note code{font-family:'Space Grotesk',sans-serif;font-size:27px;letter-spacing:0}
+#stage[data-section="lca"] .katex .mathnormal,#stage[data-section="lca"] .katex .mathit,#stage[data-section="lca"] .katex .mathrm{font-family:'Space Grotesk',sans-serif;font-style:normal}
+.compare-visual{height:625px}
+.compare-groups{display:grid;grid-template-columns:1fr 1fr 2fr;gap:24px;text-align:center}
+.compare-groups h3{font-size:35px;line-height:1.25;padding:0 0 20px;border-bottom:2px solid #a5ab9c}
+.compare-methods{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;margin-top:18px}
+.compare-method{text-align:center;min-width:0}
+.compare-method h3{font-size:28px;line-height:1.2;font-weight:500;height:38px}
+.compare-method svg{display:block;width:100%;height:130px;margin:6px 0}
+.compare-action{font-size:26px;color:var(--muted);line-height:1.3}
+.compare-query{margin-top:18px;padding:12px 0;background:#edf2e9;min-height:145px}
+.compare-query>span{display:block;font-size:25px;color:var(--muted)}
+.compare-query strong{display:block;font-size:52px;font-weight:700;line-height:1.25;color:var(--result);margin:3px 0}
+.compare-query small{display:block;font-size:23px;color:var(--muted)}
+.compare-prep{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;padding:18px 0 14px;border-bottom:1px solid #a5ab9c;font-size:25px;line-height:1.25}
+.compare-prep span{color:var(--muted)}.compare-prep b{font-weight:600}
+.compare-use{font-size:27px;font-weight:600;line-height:1.25;margin-top:17px}
+.compare-foot{font-size:24px;color:var(--muted);line-height:1.3;margin-top:12px}

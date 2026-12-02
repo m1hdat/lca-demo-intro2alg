@@ -14,7 +14,7 @@ const root=path.resolve(__dirname,'..'),out=process.env.LCA_QA_DIR||path.join(os
    const issues=await page.evaluate(()=>{
     const result=[],stage=document.getElementById('stage').getBoundingClientRect(),status=document.querySelector('.slide-status'),sr=status&&getComputedStyle(status).display!=='none'?status.getBoundingClientRect():null;
     const visible=el=>{const css=getComputedStyle(el);return css.display!=='none'&&css.visibility!=='hidden'&&!el.closest('.not-yet');};
-    const selectors='#stage h1,#stage h2,#stage h3,#stage .explain,#stage .seminar-code,#stage .source-line,#stage .source-block,#stage .academic-note,#stage .math-line,#stage .up-table,#stage .euler-array,#stage .opening-caption,#stage .sparse-cells,#stage .total-costs,#stage .slide-status,#stage .bench-environment,#stage .inline-controls';
+    const selectors='#stage h1,#stage h2,#stage h3,#stage .explain,#stage .seminar-code,#stage .source-line,#stage .source-block,#stage .academic-note,#stage .math-line,#stage .up-table,#stage .euler-array,#stage .opening-caption,#stage .sparse-cells,#stage .total-costs,#stage .compare-visual,#stage .compare-foot,#stage .compare-method,#stage .jump-formula-notes,#stage .notation-note,#stage .slide-status,#stage .bench-environment,#stage .inline-controls';
     for(const el of document.querySelectorAll(selectors)){if(!visible(el))continue;const r=el.getBoundingClientRect(),name=el.className?.baseVal||el.className||el.tagName;
      if(r.left<stage.left-2||r.right>stage.right+2||r.top<stage.top-2||r.bottom>stage.bottom+2)result.push('outside stage: '+name);
      if(el.clientWidth&&el.scrollWidth>el.clientWidth+3)result.push('horizontal overflow: '+name+' '+el.scrollWidth+'/'+el.clientWidth);

@@ -17,7 +17,7 @@ assert.equal(api.slides.length,29);assert.equal(api.sequence.length,28);assert.e
 assert.equal(api.slides.reduce((n,s)=>n+s.time,0),1800);
 assert.equal(api.sequence.reduce((n,id)=>n+api.slides[id].time,0),1800);assert(api.sequence.every(id=>api.slides[id].time>=0));
 assert(!api.sequence.includes(11));assert.equal(api.sequence[api.sequence.indexOf(27)+1],28);
-api.gotoSlide(28);assert(stage().includes('Euler Tour + RMQ'));assert(stage().includes('Segment Tree'));assert(stage().includes('Sparse Table'));assert.equal((stage().match(/<td\b/g)||[]).length,16);
+api.gotoSlide(28);assert(stage().includes('Euler Tour + RMQ'));assert(stage().includes('Segment Tree'));assert(stage().includes('Sparse Table'));assert.equal((stage().match(/class="compare-method"/g)||[]).length,4);assert.equal((stage().match(/class="compare-query"/g)||[]).length,4);assert(stage().includes('O(h)'));assert(stage().includes('O(1)'));assert.equal((stage().match(/role="img"/g)||[]).length,4);
 api.gotoSlide(11);assert.equal(api.current,28);
 for(const id of api.sequence.slice(1,api.sequence.indexOf(28)+1)){
  api.gotoSlide(id);for(const action of ['back','next','reset'])assert(stage().includes(`data-inline="${action}"`));
