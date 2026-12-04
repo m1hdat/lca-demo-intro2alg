@@ -107,8 +107,25 @@ function setInlinePair(i,side,node){if(!V2_QUERY_IDS.includes(i)||!Number.isInte
 // Keep the complete application/HLD/benchmark section. Only its printed numbers move.
 MAX_BEATS[1]=8;MAX_BEATS[2]=2;MAX_BEATS[3]=2;MAX_BEATS[8]=2;MAX_BEATS[9]=28;
 MAX_BEATS[25]=1;MAX_BEATS[26]=1;MAX_BEATS[27]=4;MAX_BEATS[28]=0;
+MAX_BEATS[23]=0; // Numbered slide 26 reveals all four choices automatically.
 // Preserve an approximately 30-minute rehearsal, retaining the later section's timings.
 const laterTime=SLIDE_SEQUENCE.filter(i=>i>=12&&i<=24).reduce((sum,i)=>sum+SLIDE_CONTENT[i].time,0);
 const early=SLIDE_SEQUENCE.filter(i=>(i>0&&i<12)||i>24),earlyTime=early.reduce((sum,i)=>sum+SLIDE_CONTENT[i].time,0);
 for(const i of early)SLIDE_CONTENT[i].time=Math.round(SLIDE_CONTENT[i].time*(1800-laterTime)/earlyTime);
 SLIDE_CONTENT[28].time+=1800-SLIDE_CONTENT.reduce((sum,s)=>sum+s.time,0);
+// Slides with incremental illustrations keep their existing interactive beats.
+// Static slides supply the lower-left summary through the section attributes.
+const STATIC_TAKEAWAYS={
+ 0:'Từ tổ tiên chung gần nhất đến các truy vấn trên cây.',
+ 11:'Euler Tour đưa LCA về RMQ; chọn cấu trúc theo chi phí build và query.',
+ 21:'HLD chia đường đi thành O(log n) đoạn, mỗi đoạn xử lý bằng Segment Tree.',
+ 23:'Chọn thuật toán theo tác vụ, số truy vấn và yêu cầu cập nhật.',
+ 24:'Câu hỏi và trao đổi về LCA, truy vấn đường đi và cập nhật dữ liệu.',
+ 28:'Chọn phương pháp theo số truy vấn, chiều cao cây và nhu cầu tìm tổ tiên.'
+};
+const STATIC_COMPLEXITIES={21:'Query O(log² n) · Update O(log n)'};
+for(let i=0;i<SLIDE_CONTENT.length;i++){
+ SLIDE_CONTENT[i].demo=MAX_BEATS[i]>0;
+ SLIDE_CONTENT[i].takeaway=STATIC_TAKEAWAYS[i]||'';
+ SLIDE_CONTENT[i].complexity=STATIC_COMPLEXITIES[i]||'';
+}

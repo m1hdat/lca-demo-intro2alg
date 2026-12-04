@@ -8,16 +8,32 @@ const lastSlide=SLIDE_SEQUENCE.at(-1);
 const adjacentSlide=delta=>SLIDE_SEQUENCE[Math.max(0,Math.min(SLIDE_SEQUENCE.length-1,slideNumber(current)+delta))];
 const slides=SLIDE_CONTENT.map((s,i)=>({...s,max:MAX_BEATS[i],render:renderers[i]}));
 let current=0,beats=Array(slides.length).fill(0),demoState=null,autoTimer=null,slideTimer=null,lastRendered=-1,bracketPair=[8,13];
+function sectionName(id){
+ if(id===0)return 'LCA · Nhóm 4';
+ if([1,2,3].includes(id))return 'LCA · Đặt vấn đề';
+ if([25,4].includes(id))return 'LCA · Parent Array';
+ if([5,6,26,7,8].includes(id))return 'LCA · Binary Lifting';
+ if([9,10,27].includes(id))return 'LCA · Euler Tour + RMQ';
+ if(id===28)return 'LCA · So sánh thuật toán';
+ if(id===12||id===13)return 'LCA · Truy vấn đường đi';
+ if(id>=14&&id<=21)return 'LCA · HLD + Segment Tree';
+ return id===22?'LCA · Benchmark':id===23?'LCA · Lựa chọn thuật toán':'LCA · Câu hỏi & trao đổi';
+}
 function scale(){const value=Math.min(innerWidth/1920,innerHeight/1080);document.documentElement.style.setProperty('--scale',value);document.documentElement.style.setProperty('--demo-scale',value);}
 function updateHash(){history.replaceState(null,'',`#slide=${current}&step=${beats[current]}`);}
 function stopSlideAuto(){if(slideTimer)clearInterval(slideTimer);slideTimer=null;}
 function stopAuto(){if(autoTimer)clearInterval(autoTimer);autoTimer=null;}
 function render(){const before=LcaMotion.capture($('stage')),fresh=lastRendered!==current;lastRendered=current;if([4,7,10,19].includes(current))slides[current].max=getInline(current).steps.length-1;const s=slides[current],n=Math.min(beats[current],s.max);beats[current]=n;if(current===22)benchmarkSelection.shape=['chain','balanced','random'][n];const view=s.render(n);view.html=renumberReferences(view.html);view.status=renumberReferences(view.status);const query=[4,7,10,19].includes(current)?getInline(current):null,label=query?`${current===19?'Cây B':'Cây A'} · ${current===19?'queryMax':'LCA'}(${query.u},${query.v})`:s.label;
  $('stage').dataset.slide=String(current);$('stage').dataset.section=(current<=11||current>=25)?'lca':'applications';$('stage').setAttribute('aria-label',current?`Slide ${slideNumber(current)}: ${s.title}`:'Bìa Lowest Common Ancestor');
- $('stage').innerHTML=current?`<header class="slide-header">${label?`<p class="eyebrow">${label}</p>`:''}<h2>${s.title}</h2></header><div class="slide-body">${view.html}</div>${status(view.status)}${inlineControls(current,n,s.max)}<div class="page">${String(slideNumber(current)).padStart(2,'0')} / ${SLIDE_SEQUENCE.length-1}</div>`:view.html;
+ $('stage').dataset.demo=String(s.demo);$('stage').dataset.takeaway=s.takeaway;$('stage').dataset.complexity=s.complexity;
+ $('sectionBreadcrumb').textContent=sectionName(current);
+ $('deckFrame').dataset.thankYou=String(current===lastSlide);
+ $('dock').inert=current!==lastSlide;
+ $('stage').innerHTML=current?`<header class="slide-header">${label?`<p class="eyebrow">${label}</p>`:''}<h2>${s.title}</h2></header><div class="slide-body">${view.html}</div>${status(view.status)}${inlineControls(current,n,s.max)}<div class="page">${String(slideNumber(current)).padStart(2,'0')} / ${SLIDE_SEQUENCE.length-1}</div>`:view.html.replace(/<p class="cover-footer">[\s\S]*?<\/p>/,'')+inlineControls(current,n,s.max);
  $('progress').textContent=s.max?`Nhịp ${n} / ${s.max}`:current?'':'Bìa';
  $('prev').disabled=current===0&&n===0;$('next').disabled=current===lastSlide;
- $('next').textContent='→';$('next').title=n<s.max?'Từng bước (→)':'Slide sau (→)';
+ $('next').textContent='→';$('next').title=n<s.max?'Từng bước (→)':'Slide sau (→)';$('prev').title='Lùi bước hoặc slide (←)';
+ $('prev').setAttribute('aria-label','Lùi một bước hoặc slide');$('next').setAttribute('aria-label','Tiến một bước hoặc slide');
  $('run').disabled=!s.max;$('run').textContent=slideTimer?'Dừng':'Chạy ví dụ';$('reset').disabled=!s.max;
  $('notesTitle').textContent=`${current?'Slide '+slideNumber(current):'Bìa'} · ${s.time?s.time+' giây':'Mở đầu'}`;
  $('notesBody').innerHTML=s.notes.map(t=>`<p>${esc(renumberReferences(t)).replace(/\[CLICK ([^\]]+)\]/g,'<strong>[CLICK $1]</strong>')}</p>`).join('');
@@ -25,7 +41,7 @@ function render(){const before=LcaMotion.capture($('stage')),fresh=lastRendered!
 }
 function navigate(delta){if(current===9&&delta>0&&slideTimer)return;stopSlideAuto();if(demoState||$('toc').open)return;if(current===9&&delta>0&&beats[9]===5){startSlideAuto();return;}const s=slides[current];if(delta>0){if(beats[current]<s.max)beats[current]++;else if(current!==lastSlide)current=adjacentSlide(1);}else if(beats[current])beats[current]--;else if(current){current=adjacentSlide(-1);beats[current]=slides[current].max;}render();}
 function gotoSlide(i){stopSlideAuto();current=Math.max(0,Math.min(slides.length-1,i));if(!SLIDE_SEQUENCE.includes(current))current=28;render();}
-function advanceInline(){if(current===9){navigate(1);return;}stopSlideAuto();if(beats[current]<slides[current].max)beats[current]++;render();}
+function advanceInline(){if(!slides[current].demo||beats[current]>=slides[current].max)return;if(current===9){navigate(1);return;}stopSlideAuto();beats[current]++;render();}
 function resetInline(){stopSlideAuto();beats[current]=0;render();}
 function startSlideAuto(){stopSlideAuto();if(!slides[current].max)return;if(beats[current]===slides[current].max)beats[current]=0;slideTimer=setInterval(()=>{if(beats[current]<slides[current].max)beats[current]++;if(beats[current]===slides[current].max)stopSlideAuto();render();},current===9?700:1250);render();}
 function options(selected,count=demoState?.mode==='hld'?10:15){return Array.from({length:count},(_,i)=>`<option value="${i+1}" ${selected===i+1?'selected':''}>${i+1}</option>`).join('');}
@@ -97,7 +113,7 @@ $('notesBtn').onclick=()=>{$('notes').hidden=!$('notes').hidden;};$('closeNotes'
 async function toggleFull(){try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{$('fullBtn').textContent='Dùng F11';}}
 $('fullBtn').onclick=toggleFull;
 $('demo').addEventListener('cancel',e=>{e.preventDefault();closeDemo();});
-window.addEventListener('keydown',e=>{if(e.ctrlKey||e.altKey||e.metaKey||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)||e.target.isContentEditable)return;if(e.target.tagName==='BUTTON'&&[' ','Enter'].includes(e.key))return;if(demoState){if(e.key.toLowerCase()==='r'){$('dReset').click();return;}if(['ArrowRight','ArrowLeft',' '].includes(e.key)){e.preventDefault();demoMove(e.key==='ArrowLeft'?-1:1);}return;}if($('toc').open)return;const key=e.key.toLowerCase();if(key==='pagedown'){e.preventDefault();gotoSlide(adjacentSlide(1));return;}if(key==='pageup'){e.preventDefault();gotoSlide(adjacentSlide(-1));return;}if(['arrowright',' '].includes(key)){e.preventDefault();navigate(1);}if(['arrowleft'].includes(key)){e.preventDefault();navigate(-1);}if(key==='m')$('tocBtn').click();if(key==='n')$('notesBtn').click();if(key==='f')toggleFull();if(key==='r')resetInline();if(key==='home'){current=0;beats[0]=0;render();}if(key==='end'){current=lastSlide;render();}});
+window.addEventListener('keydown',e=>{if(e.ctrlKey||e.altKey||e.metaKey||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)||e.target.isContentEditable)return;if(e.target.tagName==='BUTTON'&&[' ','Enter'].includes(e.key))return;if(demoState){if(e.key.toLowerCase()==='r'){$('dReset').click();return;}if(['ArrowRight','ArrowLeft',' '].includes(e.key)){e.preventDefault();demoMove(e.key==='ArrowLeft'?-1:1);}return;}if($('toc').open)return;const key=e.key.toLowerCase();if(key==='pagedown'){e.preventDefault();gotoSlide(adjacentSlide(1));return;}if(key==='pageup'){e.preventDefault();gotoSlide(adjacentSlide(-1));return;}if(key==='arrowright'||key===' '){e.preventDefault();navigate(1);}if(key==='arrowleft'){e.preventDefault();navigate(-1);}if(key==='m')$('tocBtn').click();if(key==='n')$('notesBtn').click();if(key==='f')toggleFull();if(key==='r'&&slides[current].demo)resetInline();if(key==='home'){current=0;beats[0]=0;render();}if(key==='end'){current=lastSlide;render();}});
 window.addEventListener('resize',scale);document.addEventListener('fullscreenchange',scale);
 const initial=new URLSearchParams(location.hash.slice(1)),requested=Number(initial.get('slide'));
 if(Number.isInteger(requested)&&requested>=0&&requested<slides.length){current=SLIDE_SEQUENCE.includes(requested)?requested:28;beats[current]=Math.max(0,Math.min(slides[current].max,Number(initial.get('step'))||0));}

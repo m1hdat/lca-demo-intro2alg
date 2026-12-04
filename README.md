@@ -12,13 +12,15 @@ Tải [slide-lca.html](slide-lca.html) rồi mở bằng **Chrome hoặc Edge**.
 
 | Phím | Chức năng |
 | :--- | :--- |
-| `→` / `Space` | Bước tiếp theo, sau đó chuyển slide |
-| `←` | Quay lại một bước |
+| `→` / `Space` | Bước tiếp theo, hết các bước mới chuyển slide |
+| `←` | Lùi một bước; ở bước đầu thì về slide trước |
 | `PageUp` / `PageDown` | Chuyển thẳng slide |
 | `R` | Đặt lại ví dụ |
 | `F` | Toàn màn hình |
 | `N` / `M` | Ghi chú / Mục lục |
 | `Home` / `End` | Bìa / Trang cảm ơn |
+
+Cụm điều hướng góc trên phải chỉ hiện ở slide Thank You. Các slide còn lại luôn hiển thị tên chủ đề LCA tại vị trí này, kể cả khi di chuột; phím tắt vẫn hoạt động. Thanh dưới trái (nút bước, gợi ý phím, takeaway và badge) ẩn trên mọi slide; dùng Space/R để chạy và đặt lại minh họa. Số trang vẫn ở góc dưới phải.
 
 ## Nội dung
 

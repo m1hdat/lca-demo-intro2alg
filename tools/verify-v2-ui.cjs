@@ -6,23 +6,38 @@ const sourceJS=files.map(f=>fs.readFileSync('web-demo/'+f,'utf8')).join('\n');
 function harness(source=sourceJS,mode=''){
  class Element{constructor(id){this.id=id;this.innerHTML='';this.dataset={};this.hidden=true;this.open=false;this.value='';this.tagName='DIV';this.listeners={};}setAttribute(){}focus(){document.activeElement=this;}showModal(){this.open=true;}close(){this.open=false;}addEventListener(k,f){this.listeners[k]=f;}click(){this.onclick?.({target:this});}setCustomValidity(){}reportValidity(){} }
  const elements=new Map(),document={compatMode:'CSS1Compat',activeElement:null,body:{dataset:mode?{demoPage:'true'}:{}},getElementById(id){if(!elements.has(id))elements.set(id,new Element(id));return elements.get(id);},querySelectorAll(){return [];},addEventListener(){},documentElement:{style:{setProperty(){}},requestFullscreen:async()=>{document.fullscreenElement=true;}}};
- const timers=new Map();let timerId=0;
+ const timers=new Map(),timeouts=new Map(),windowListeners={};let timerId=0;
  const location={hash:'',search:mode?'?demo='+mode:''};
- const ctx=vm.createContext({katex,document,console,location,innerWidth:1920,innerHeight:1080,history:{replaceState(){}},URLSearchParams,setInterval(fn,ms){timers.set(++timerId,{fn,ms});return timerId;},clearInterval(id){timers.delete(id);},window:{addEventListener(){}}});
+ const ctx=vm.createContext({katex,document,console,location,innerWidth:1920,innerHeight:1080,history:{replaceState(){}},URLSearchParams,setInterval(fn,ms){timers.set(++timerId,{fn,ms});return timerId;},clearInterval(id){timers.delete(id);},setTimeout(fn,ms){timeouts.set(++timerId,{fn,ms});return timerId;},clearTimeout(id){timeouts.delete(id);},window:{addEventListener(k,fn){windowListeners[k]=fn;}}});
  vm.runInContext(source+'\nthis.api={slides,A,B,sequence:SLIDE_SEQUENCE,render,gotoSlide,navigate,openDemo,closeDemo,demoMove,setDemoPair,applyDemoLoad,advanceInline,resetInline,getInline,setInlinePair,refreshInline,resetInlinePreset,get current(){return current},get beats(){return beats},get demo(){return demoState},setBeat(i,n){beats[i]=n;render();}};',ctx);
- return {api:ctx.api,elements,timers,location};
+ return {api:ctx.api,elements,timers,timeouts,windowListeners,location};
 }
-const {api,elements,timers}=harness(),stage=()=>elements.get('stage').innerHTML;
+const {api,elements,timers,timeouts,windowListeners}=harness(),stage=()=>elements.get('stage').innerHTML;
 assert.equal(api.slides.length,29);assert.equal(api.sequence.length,28);assert.equal(new Set(api.sequence).size,28);
 assert.equal(api.slides.reduce((n,s)=>n+s.time,0),1800);
 assert.equal(api.sequence.reduce((n,id)=>n+api.slides[id].time,0),1800);assert(api.sequence.every(id=>api.slides[id].time>=0));
 assert(!api.sequence.includes(11));assert.equal(api.sequence[api.sequence.indexOf(27)+1],28);
 api.gotoSlide(28);assert(stage().includes('Euler Tour + RMQ'));assert(stage().includes('Segment Tree'));assert(stage().includes('Sparse Table'));assert.equal((stage().match(/class="compare-method"/g)||[]).length,4);assert.equal((stage().match(/class="compare-query"/g)||[]).length,4);assert(stage().includes('O(h)'));assert(stage().includes('O(1)'));assert.equal((stage().match(/role="img"/g)||[]).length,4);
 api.gotoSlide(11);assert.equal(api.current,28);
-for(const id of api.sequence.slice(1,api.sequence.indexOf(28)+1)){
- api.gotoSlide(id);for(const action of ['back','next','reset'])assert(stage().includes(`data-inline="${action}"`));
- if(!api.slides[id].max){assert(stage().includes('data-inline="next" class="primary" disabled'));assert(!stage().includes('Bước 0 / 0'));}
+for(const id of api.sequence){
+ api.gotoSlide(id);assert.equal(elements.get('stage').dataset.demo,String(api.slides[id].demo));
+ if(api.slides[id].demo){for(const action of ['back','next','reset'])assert(stage().includes(`data-inline="${action}"`));assert(stage().includes('Space = bước tiếp'));}
+ else{assert(!stage().includes('data-inline='));assert(elements.get('stage').dataset.takeaway);assert(stage().includes('slide-takeaway'));}
 }
+// Navigation exists only on Thank You; topic labels follow all other slides.
+for(const id of api.sequence){api.gotoSlide(id);assert.equal(elements.get('deckFrame').dataset.thankYou,String(id===24));assert.equal(elements.get('dock').inert,id!==24);}
+const key=key=>windowListeners.keydown({key,target:{tagName:'BODY'},preventDefault(){}});
+api.gotoSlide(4);api.resetInlinePreset(4);key(' ');assert.equal(api.beats[4],1);key('r');assert.equal(api.beats[4],0);
+assert.equal(elements.get('sectionBreadcrumb').textContent,'LCA · Parent Array');
+key('ArrowRight');assert.equal(api.current,4);assert.equal(api.beats[4],1);key('ArrowLeft');assert.equal(api.current,4);assert.equal(api.beats[4],0);
+// Hiding controls must never skip incremental visuals or animations.
+for(const id of api.sequence.filter(id=>api.slides[id].demo)){
+ api.gotoSlide(id);api.setBeat(id,0);key('ArrowRight');assert.equal(api.current,id);assert.equal(api.beats[id],1);
+ key('ArrowLeft');assert.equal(api.current,id);assert.equal(api.beats[id],0);
+}
+api.gotoSlide(4);api.setBeat(4,api.slides[4].max);key(' ');assert.equal(api.current,5);
+key('n');assert.equal(elements.get('notes').hidden,false);key('n');assert.equal(elements.get('notes').hidden,true);
+key('m');assert.equal(elements.get('toc').open,true);elements.get('toc').close();
 api.gotoSlide(0);assert(/data-motion="edge-4"[^>]*active-edge u-edge/.test(stage()));assert(!/data-motion="edge-5"[^>]*active-edge u-edge/.test(stage()));
 // Opening bracket follows edges one round at a time, without changing its geometry.
 api.gotoSlide(1);
@@ -74,7 +89,8 @@ api.gotoSlide(22);api.resetInline();for(const n of [10000,100000]){elements.get(
 // The numbered sequence includes the inserted teaching slides and preserves the later section.
 assert.deepEqual(Array.from(api.sequence).slice(-13),Array.from({length:13},(_,i)=>i+12));
 for(let i=0;i<api.sequence.length-1;i++){const id=api.sequence[i];api.gotoSlide(id);api.setBeat(id,api.slides[id].max);api.navigate(1);assert.equal(api.current,api.sequence[i+1]);}
-api.gotoSlide(23);api.resetInline();for(let s=0;s<4;s++){api.setBeat(23,s);assert.equal((stage().match(/class="algorithm-choice not-yet"/g)||[]).length,3-s);assert(stage().includes('choice-takeaway'));}
+api.gotoSlide(23);assert.equal(api.slides[23].max,0);assert.equal(api.slides[23].demo,false);
+assert.equal((stage().match(/class="algorithm-choice"/g)||[]).length,4);assert(!stage().includes('algorithm-choice not-yet'));assert(stage().includes('choice-takeaway'));
 api.navigate(1);assert.equal(api.current,24);assert(stage().includes('đã lắng nghe'));assert.equal(elements.get('next').disabled,true);api.navigate(1);assert.equal(api.current,24);
 for(const mode of ['bl','euler','hld']){
  const id={bl:7,euler:10,hld:19}[mode];api.gotoSlide(id);api.setBeat(id,1);api.openDemo(mode);assert.equal(api.demo.mode,mode);api.setDemoPair('u',mode==='hld'?9:15);api.setDemoPair('v',mode==='hld'?9:15);while(api.demo.index<api.demo.steps.length-1)api.demoMove(1);assert.equal(api.demo.steps.at(-1)[mode==='hld'?'ans':'lca'],mode==='hld'?2:15);

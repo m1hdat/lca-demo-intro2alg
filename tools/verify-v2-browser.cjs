@@ -6,11 +6,39 @@ const root=path.resolve(__dirname,'..'),out=process.env.LCA_QA_DIR||path.join(os
  const page=await browser.newPage({viewport:{width:1920,height:1080},reducedMotion:'reduce'}),errors=[],failures=[];
  page.on('pageerror',e=>errors.push(e.message));page.on('requestfailed',r=>errors.push(r.url()));
  await page.goto('file:///'+path.join(root,'slide-lca.html').replaceAll('\\','/'));await page.evaluate(()=>document.fonts.ready);
+ // Navigation is visible only on Thank You, including after mouse movement.
+ assert.equal(await page.locator('#dock').evaluate(el=>getComputedStyle(el).opacity),'0');
+ assert.equal(await page.locator('#sectionBreadcrumb').evaluate(el=>getComputedStyle(el).opacity),'1');
+ await page.mouse.move(300,300);await page.waitForTimeout(250);
+ assert.equal(await page.locator('#dock').isVisible(),false);
+ await page.keyboard.press('End');assert(await page.locator('#dock').isVisible());assert(!(await page.locator('#sectionBreadcrumb').isVisible()));
+ await page.locator('#prev').click();assert.equal(await page.evaluate(()=>current),23);assert(!(await page.locator('#dock').isVisible()));
+ await page.evaluate(()=>{gotoSlide(4);resetInlinePreset(4);});
+ assert.equal(await page.locator('#sectionBreadcrumb').textContent(),'LCA · Parent Array');
+ await page.keyboard.press('Space');assert.equal(await page.evaluate(()=>beats[4]),1);
+ await page.keyboard.press('r');assert.equal(await page.evaluate(()=>beats[4]),0);
+ await page.keyboard.press('ArrowRight');assert.equal(await page.evaluate(()=>current),4);assert.equal(await page.evaluate(()=>beats[4]),1);
+ assert.equal(await page.locator('#stage [data-motion="label-u"]').getAttribute('data-node'),'4');
+ await page.keyboard.press('ArrowLeft');assert.equal(await page.evaluate(()=>current),4);assert.equal(await page.evaluate(()=>beats[4]),0);
+ await page.evaluate(()=>{beats[4]=slides[4].max;render();});await page.keyboard.press('Space');assert.equal(await page.evaluate(()=>current),5);
+ assert.equal(await page.locator('#sectionBreadcrumb').textContent(),'LCA · Binary Lifting');
+ await page.keyboard.press('n');assert(await page.locator('#notes').isVisible());await page.keyboard.press('n');assert(!(await page.locator('#notes').isVisible()));
+ await page.keyboard.press('m');assert(await page.locator('#toc').isVisible());await page.keyboard.press('Escape');
+ await page.keyboard.press('f');assert(await page.evaluate(()=>!!document.fullscreenElement));await page.keyboard.press('f');
+ const stepForward=async()=>{await page.evaluate(()=>document.activeElement?.blur());await page.keyboard.press('Space');};
  const sequence=await page.evaluate(()=>SLIDE_SEQUENCE);assert.equal(sequence.length,28);
+ for(const id of sequence){
+  if(!await page.evaluate(id=>slides[id].demo,id))continue;
+  await page.evaluate(id=>{gotoSlide(id);beats[id]=0;render();document.activeElement?.blur();},id);
+  await page.keyboard.press('ArrowRight');assert.equal(await page.evaluate(()=>current),id);assert.equal(await page.evaluate(()=>beats[current]),1);
+  await page.keyboard.press('ArrowLeft');assert.equal(await page.evaluate(()=>beats[current]),0);
+ }
  let states=0;
  for(const id of sequence){const max=await page.evaluate(id=>{gotoSlide(id);return slides[id].max;},id);
   for(let step=0;step<=max;step++){
    await page.evaluate(([id,n])=>{current=id;beats[id]=n;render();},[id,step]);
+   await page.mouse.move(400+step,100);assert.equal(await page.locator('#dock').isVisible(),id===24);
+   assert.equal(await page.locator('#sectionBreadcrumb').isVisible(),id!==24);
    const issues=await page.evaluate(()=>{
     const result=[],stage=document.getElementById('stage').getBoundingClientRect(),status=document.querySelector('.slide-status'),sr=status&&getComputedStyle(status).display!=='none'?status.getBoundingClientRect():null;
     const visible=el=>{const css=getComputedStyle(el);return css.display!=='none'&&css.visibility!=='hidden'&&!el.closest('.not-yet');};
@@ -25,6 +53,11 @@ const root=path.resolve(__dirname,'..'),out=process.env.LCA_QA_DIR||path.join(os
     return [...new Set(result)];
    });
    if(issues.length)failures.push({id,number:sequence.indexOf(id),step,issues});states++;
+   const footer=page.locator('#stage .inline-controls');assert.equal(await footer.count(),1);
+   const isDemo=await page.locator('#stage').getAttribute('data-demo')==='true';
+   if(isDemo){assert.equal(await footer.locator('[data-inline="next"]').count(),1);assert((await footer.textContent()).includes('Space = bước tiếp'));}
+   else{assert(await page.locator('#stage').getAttribute('data-takeaway'));assert.equal(await footer.locator('button').count(),0);}
+   assert.equal(await footer.isVisible(),false,`footer must stay hidden ${id}:${step}`);
    if(step===max||([7,9,27].includes(id)&&step===0))await page.screenshot({path:path.join(out,`slide-${String(sequence.indexOf(id)).padStart(2,'0')}-id${id}-${step}.png`)});
   }
  }
@@ -35,18 +68,18 @@ const root=path.resolve(__dirname,'..'),out=process.env.LCA_QA_DIR||path.join(os
  for(const id of [4,7,10]){
   await page.evaluate(id=>{gotoSlide(id);resetInlinePreset(id);},id);
   if(id===7){await page.locator('[data-pair="8,15"]').click();assert.equal(await page.evaluate(()=>getInline(7).v),15);await page.locator('[data-pair="8,5"]').click();assert.equal(await page.evaluate(()=>getInline(7).v),5);
-   await page.evaluate(()=>{setInlinePair(7,'u',7);setInlinePair(7,'v',15);});await page.locator('[data-inline="next"]').click();assert.equal(await page.locator('#stage [data-motion="label-u"]').getAttribute('data-node'),'15');await page.locator('[data-inline="preset"]').click();
+   await page.evaluate(()=>{setInlinePair(7,'u',7);setInlinePair(7,'v',15);});await stepForward();assert.equal(await page.locator('#stage [data-motion="label-u"]').getAttribute('data-node'),'15');await page.evaluate(()=>resetInlinePreset(current));
   }
   await page.locator('[data-role="u"]').click();await page.locator('#stage [data-pick="15"]').click();
   await page.locator('[data-role="v"]').click();await page.locator('#stage [data-pick="15"]').focus();await page.keyboard.press('Enter');
-  while(await page.locator('[data-inline="next"]').isEnabled())await page.locator('[data-inline="next"]').click();
+  while(await page.locator('[data-inline="next"]').isEnabled())await stepForward();
   assert.equal(await page.evaluate(id=>getInline(id).steps.at(-1).lca,id),15);
-  await page.locator('[data-inline="preset"]').click();
+  await page.evaluate(()=>resetInlinePreset(current));
  }
  // HLD remains editable with the original ten-node model.
  await page.evaluate(()=>{gotoSlide(19);resetInlinePreset(19);});
- await page.locator('[data-inline="update10"]').click();while(await page.locator('[data-inline="next"]').isEnabled())await page.locator('[data-inline="next"]').click();
- assert.equal(await page.evaluate(()=>getInline(19).steps.at(-1).ans),8);await page.locator('[data-inline="preset"]').click();
+ await page.locator('[data-inline="update10"]').click();while(await page.locator('[data-inline="next"]').isEnabled())await stepForward();
+ assert.equal(await page.evaluate(()=>getInline(19).steps.at(-1).ans),8);await page.evaluate(()=>resetInlinePreset(current));
  for(const [id,mode]of [[7,'bl'],[10,'euler'],[19,'hld']]){
   await page.evaluate(id=>gotoSlide(id),id);await page.locator('#openDemo').click();assert(await page.locator('#demo').isVisible());
   await page.locator('#dU').selectOption(mode==='hld'?'9':'15');await page.locator('#dV').selectOption(mode==='hld'?'9':'15');
@@ -58,13 +91,28 @@ const root=path.resolve(__dirname,'..'),out=process.env.LCA_QA_DIR||path.join(os
  // Real keyboard progression through all six benchmark configurations.
  await page.evaluate(()=>{gotoSlide(22);resetInline();});for(const n of ['10000','100000']){await page.locator('#benchN').selectOption(n);for(let s=0;s<3;s++){await page.evaluate(s=>{beats[22]=s;render();},s);assert.equal(await page.locator('#benchShape').inputValue(),['chain','balanced','random'][s]);assert.equal(await page.locator('.bench-bar').count(),12);}}
  // Static LCA → existing applications → closing slide, including fullscreen.
- await page.evaluate(()=>{gotoSlide(28);beats[28]=slides[28].max;render();});await page.locator('#next').click();assert.equal(await page.evaluate(()=>current),12);
- await page.locator('#fullBtn').click();assert(await page.evaluate(()=>!!document.fullscreenElement));
+ await page.evaluate(()=>{gotoSlide(28);beats[28]=slides[28].max;render();document.activeElement?.blur();});await page.keyboard.press('ArrowRight');assert.equal(await page.evaluate(()=>current),12);
+ await page.keyboard.press('f');assert(await page.evaluate(()=>!!document.fullscreenElement));
  await page.keyboard.press('End');assert.equal(await page.evaluate(()=>current),24);await page.screenshot({path:path.join(out,'fullscreen-thanks.png')});await page.keyboard.press('Home');assert.equal(await page.evaluate(()=>current),0);await page.screenshot({path:path.join(out,'fullscreen-cover.png')});
  await page.evaluate(()=>document.exitFullscreen());
  for(const size of [{width:1280,height:720},{width:390,height:844}]){await page.setViewportSize(size);await page.evaluate(()=>{gotoSlide(27);beats[27]=3;render();scale();});await page.screenshot({path:path.join(out,`viewport-${size.width}.png`)});}
  // Animation preference does not break completion or change the answer.
- await page.setViewportSize({width:1920,height:1080});await page.emulateMedia({reducedMotion:'no-preference'});await page.evaluate(()=>{gotoSlide(7);resetInlinePreset(7);});await page.locator('[data-inline="next"]').click();await page.waitForTimeout(750);assert.equal(await page.evaluate(()=>getInline(7).steps[beats[7]].a),4);
+ await page.setViewportSize({width:1920,height:1080});await page.emulateMedia({reducedMotion:'no-preference'});await page.evaluate(()=>{gotoSlide(7);resetInlinePreset(7);});await stepForward();await page.waitForTimeout(750);assert.equal(await page.evaluate(()=>getInline(7).steps[beats[7]].a),4);
+ // Slide 26 reveals four rows automatically, replays on re-entry and keeps geometry.
+ await page.evaluate(()=>gotoSlide(23));
+ const choices=page.locator('#stage .algorithm-choice');assert.equal(await choices.count(),4);
+ const tops=await choices.evaluateAll(rows=>rows.map(el=>el.offsetTop));
+ await page.waitForTimeout(400);
+ let opacity=await choices.evaluateAll(rows=>rows.map(el=>Number(getComputedStyle(el).opacity)));
+ assert(opacity[0]>0&&opacity[0]<1);assert.equal(opacity[1],0);assert.equal(opacity[3],0);
+ await page.waitForTimeout(3100);
+ assert.deepEqual(await choices.evaluateAll(rows=>rows.map(el=>Number(getComputedStyle(el).opacity))),[1,1,1,1]);
+ assert.deepEqual(await choices.evaluateAll(rows=>rows.map(el=>el.offsetTop)),tops);
+ assert.equal(await page.evaluate(()=>current),23);assert.equal(await page.evaluate(()=>beats[23]),0);
+ await page.screenshot({path:path.join(out,'slide-26-auto-reveal.png')});
+ await page.evaluate(()=>{gotoSlide(22);gotoSlide(23);});assert.equal(await choices.last().evaluate(el=>Number(getComputedStyle(el).opacity)),0);
+ await page.emulateMedia({reducedMotion:'reduce'});assert.deepEqual(await choices.evaluateAll(rows=>rows.map(el=>Number(getComputedStyle(el).opacity))),[1,1,1,1]);
+ await page.evaluate(()=>document.activeElement?.blur());await page.keyboard.press('ArrowRight');assert.equal(await page.evaluate(()=>current),24);
  fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({states,failures,errors},null,2));await browser.close();
  console.log(JSON.stringify({states,failures,errors,screenshots:out},null,2));assert.deepEqual(errors,[]);assert.deepEqual(failures,[]);
  console.log('PASS: browser layouts, offline assets, code/query interaction, preserved HLD, fullscreen and viewport scaling.');
