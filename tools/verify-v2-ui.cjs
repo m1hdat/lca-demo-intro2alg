@@ -33,7 +33,7 @@ for(const [step,answer,edges]of [[0,'',0],[1,'4',2],[2,'',0],[3,'',2],[4,'2',4],
  assert(!stage().includes('opening-tracker'));
 }
 // Parent query exposes current positions/depths below the diagram, not on top of nodes.
-api.gotoSlide(4);api.resetInlinePreset(4);api.setBeat(4,2);
+api.gotoSlide(4);api.resetInlinePreset(4);api.setBeat(4,1);
 assert(!/class="node-meta/.test(stage()));assert(stage().includes('u = 4<small>depth 2'));assert(stage().includes('v = 5<small>depth 2'));
 api.setBeat(4,api.getInline(4).steps.length-1);assert(stage().includes('u = v'));assert(stage().includes('parent-query-cost'));
 let states=0;
