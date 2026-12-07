@@ -5,6 +5,7 @@ const root=path.resolve(__dirname,'..'),out=process.env.LCA_QA_DIR||path.join(os
  const browser=await chromium.launch({executablePath:process.env.LCA_BROWSER||'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true});
  const page=await browser.newPage({viewport:{width:1920,height:1080},reducedMotion:'reduce'}),errors=[],failures=[];
  page.on('pageerror',e=>errors.push(e.message));page.on('requestfailed',r=>errors.push(r.url()));
+ await page.context().setOffline(true);
  await page.goto('file:///'+path.join(root,'slide-lca.html').replaceAll('\\','/'));await page.evaluate(()=>document.fonts.ready);
  // Navigation is visible only on Thank You, including after mouse movement.
  assert.equal(await page.locator('#dock').evaluate(el=>getComputedStyle(el).opacity),'0');
@@ -26,7 +27,7 @@ const root=path.resolve(__dirname,'..'),out=process.env.LCA_QA_DIR||path.join(os
  await page.keyboard.press('m');assert(await page.locator('#toc').isVisible());await page.keyboard.press('Escape');
  await page.keyboard.press('f');assert(await page.evaluate(()=>!!document.fullscreenElement));await page.keyboard.press('f');
  const stepForward=async()=>{await page.evaluate(()=>document.activeElement?.blur());await page.keyboard.press('Space');};
- const sequence=await page.evaluate(()=>SLIDE_SEQUENCE);assert.equal(sequence.length,28);
+ const sequence=await page.evaluate(()=>SLIDE_SEQUENCE);assert.equal(sequence.length,29);
  for(const id of sequence){
   if(!await page.evaluate(id=>slides[id].demo,id))continue;
   await page.evaluate(id=>{gotoSlide(id);beats[id]=0;render();document.activeElement?.blur();},id);
@@ -34,6 +35,8 @@ const root=path.resolve(__dirname,'..'),out=process.env.LCA_QA_DIR||path.join(os
   await page.keyboard.press('ArrowLeft');assert.equal(await page.evaluate(()=>beats[current]),0);
  }
  let states=0;
+ for(const viewport of [{width:1920,height:1080},{width:1280,height:720}]){
+ await page.setViewportSize(viewport);
  for(const id of sequence){const max=await page.evaluate(id=>{gotoSlide(id);return slides[id].max;},id);
   for(let step=0;step<=max;step++){
    await page.evaluate(([id,n])=>{current=id;beats[id]=n;render();},[id,step]);
@@ -42,7 +45,7 @@ const root=path.resolve(__dirname,'..'),out=process.env.LCA_QA_DIR||path.join(os
    const issues=await page.evaluate(()=>{
     const result=[],stage=document.getElementById('stage').getBoundingClientRect(),status=document.querySelector('.slide-status'),sr=status&&getComputedStyle(status).display!=='none'?status.getBoundingClientRect():null;
     const visible=el=>{const css=getComputedStyle(el);return css.display!=='none'&&css.visibility!=='hidden'&&!el.closest('.not-yet');};
-    const selectors='#stage h1,#stage h2,#stage h3,#stage .explain,#stage .seminar-code,#stage .source-line,#stage .source-block,#stage .academic-note,#stage .math-line,#stage .up-table,#stage .euler-array,#stage .opening-caption,#stage .sparse-cells,#stage .total-costs,#stage .compare-visual,#stage .compare-foot,#stage .compare-method,#stage .jump-formula-notes,#stage .notation-note,#stage .slide-status,#stage .bench-environment,#stage .inline-controls';
+    const selectors='#stage h1,#stage h2,#stage h3,#stage .explain,#stage .seminar-code,#stage .source-line,#stage .source-block,#stage .academic-note,#stage .math-line,#stage .up-table,#stage .euler-array,#stage .opening-caption,#stage .sparse-cells,#stage .total-costs,#stage .compare-visual,#stage .compare-foot,#stage .compare-method,#stage .jump-formula-notes,#stage .notation-note,#stage .st-recurrence,#stage .st-build-cost,#stage .sparse-build-layout,#stage .focus-euler,#stage .proof-conclusion,#stage .query-phase-label,#stage .parent-query-cost,#stage .binary-rule,#stage .euler-symbols,#stage .rmq-array-caption,#stage .slide-body button,#stage .slide-body p,#stage .slide-status,#stage .bench-environment,#stage .inline-controls';
     for(const el of document.querySelectorAll(selectors)){if(!visible(el))continue;const r=el.getBoundingClientRect(),name=el.className?.baseVal||el.className||el.tagName;
      if(r.left<stage.left-2||r.right>stage.right+2||r.top<stage.top-2||r.bottom>stage.bottom+2)result.push('outside stage: '+name);
      if(el.clientWidth&&el.scrollWidth>el.clientWidth+3)result.push('horizontal overflow: '+name+' '+el.scrollWidth+'/'+el.clientWidth);
@@ -52,15 +55,18 @@ const root=path.resolve(__dirname,'..'),out=process.env.LCA_QA_DIR||path.join(os
     for(const el of document.querySelectorAll('#stage .slide-body>*,#stage .cover-copy,#stage .cover-tree')){if(!visible(el))continue;const r=el.getBoundingClientRect();if(sr&&r.bottom>sr.top-4)result.push('body over status '+el.className);}
     return [...new Set(result)];
    });
-   if(issues.length)failures.push({id,number:sequence.indexOf(id),step,issues});states++;
+   if(issues.length)failures.push({width:viewport.width,id,number:sequence.indexOf(id),step,issues});states++;
    const footer=page.locator('#stage .inline-controls');assert.equal(await footer.count(),1);
    const isDemo=await page.locator('#stage').getAttribute('data-demo')==='true';
    if(isDemo){assert.equal(await footer.locator('[data-inline="next"]').count(),1);assert((await footer.textContent()).includes('Space = bước tiếp'));}
    else{assert(await page.locator('#stage').getAttribute('data-takeaway'));assert.equal(await footer.locator('button').count(),0);}
    assert.equal(await footer.isVisible(),false,`footer must stay hidden ${id}:${step}`);
-   if(step===max||([7,9,27].includes(id)&&step===0))await page.screenshot({path:path.join(out,`slide-${String(sequence.indexOf(id)).padStart(2,'0')}-id${id}-${step}.png`)});
+   if(step===max||(sequence.indexOf(id)<=15&&(id!==9||[0,3,5,6,14,27].includes(step))))await page.screenshot({path:path.join(out,`slide-${String(sequence.indexOf(id)).padStart(2,'0')}-id${id}-${step}-${viewport.width}.png`)});
   }
  }
+ }
+ await page.setViewportSize({width:1920,height:1080});
+ if(failures.length){fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({states,failures,errors},null,2));await browser.close();assert.deepEqual(failures,[]);}
  // Labels in the opening hierarchy must fit their own node, not just the slide.
  await page.evaluate(()=>{gotoSlide(2);beats[2]=2;render();});
  assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('.opening-node')].flatMap(g=>{const t=g.querySelector('text').getBoundingClientRect(),r=g.querySelector('rect').getBoundingClientRect();return t.left<r.left+3||t.right>r.right-3?[g.textContent]:[];})),[]);
@@ -98,7 +104,21 @@ const root=path.resolve(__dirname,'..'),out=process.env.LCA_QA_DIR||path.join(os
  for(const size of [{width:1280,height:720},{width:390,height:844}]){await page.setViewportSize(size);await page.evaluate(()=>{gotoSlide(27);beats[27]=3;render();scale();});await page.screenshot({path:path.join(out,`viewport-${size.width}.png`)});}
  // Animation preference does not break completion or change the answer.
  await page.setViewportSize({width:1920,height:1080});await page.emulateMedia({reducedMotion:'no-preference'});await page.evaluate(()=>{gotoSlide(7);resetInlinePreset(7);});await stepForward();await page.waitForTimeout(750);assert.equal(await page.evaluate(()=>getInline(7).steps[beats[7]].a),4);
- // Slide 26 reveals four rows automatically, replays on re-entry and keeps geometry.
+ // Euler auto-tail uses a local motion profile and completes before the next tick.
+ await page.evaluate(()=>{gotoSlide(9);resetInline();for(let n=0;n<5;n++)navigate(1);navigate(1);});
+ assert.equal(await page.evaluate(()=>beats[9]),5);await page.waitForTimeout(400);
+ assert.equal(await page.evaluate(()=>beats[9]),6);
+ const timings=await page.locator('#stage').evaluate(el=>el.getAnimations({subtree:true}).map(a=>a.effect.getTiming()).filter(t=>t.duration));
+ assert(timings.every(t=>t.delay+t.duration<=350));
+ await page.waitForFunction(()=>beats[9]===28,null,{timeout:12000});assert.equal(await page.evaluate(()=>beats[9]),28);assert.equal(await page.evaluate(()=>slideTimer),null);
+ await page.keyboard.press('r');assert.equal(await page.evaluate(()=>beats[9]),0);
+ await page.evaluate(()=>{for(let n=0;n<6;n++)navigate(1);});await page.keyboard.press('PageDown');assert.equal(await page.evaluate(()=>current),10);assert.equal(await page.evaluate(()=>slideTimer),null);
+ for(const [id,number]of [[29,13],[27,14],[28,15],[12,16],[19,23],[24,28]]){
+  await page.goto('file:///'+path.join(root,'slide-lca.html').replaceAll('\\','/')+`#slide=${id}&step=0`);
+  assert.equal(await page.evaluate(()=>current),id);if(id)assert((await page.locator('#stage .page').textContent()).startsWith(String(number).padStart(2,'0')));
+ }
+ await page.keyboard.press('m');assert.equal(await page.locator('#tocList button').count(),29);await page.locator('#tocList [data-go="29"]').click();assert.equal(await page.evaluate(()=>current),29);
+ // Slide 27 reveals four rows automatically, replays on re-entry and keeps geometry.
  await page.evaluate(()=>gotoSlide(23));
  const choices=page.locator('#stage .algorithm-choice');assert.equal(await choices.count(),4);
  const tops=await choices.evaluateAll(rows=>rows.map(el=>el.offsetTop));
@@ -109,7 +129,7 @@ const root=path.resolve(__dirname,'..'),out=process.env.LCA_QA_DIR||path.join(os
  assert.deepEqual(await choices.evaluateAll(rows=>rows.map(el=>Number(getComputedStyle(el).opacity))),[1,1,1,1]);
  assert.deepEqual(await choices.evaluateAll(rows=>rows.map(el=>el.offsetTop)),tops);
  assert.equal(await page.evaluate(()=>current),23);assert.equal(await page.evaluate(()=>beats[23]),0);
- await page.screenshot({path:path.join(out,'slide-26-auto-reveal.png')});
+ await page.screenshot({path:path.join(out,'slide-27-auto-reveal.png')});
  await page.evaluate(()=>{gotoSlide(22);gotoSlide(23);});assert.equal(await choices.last().evaluate(el=>Number(getComputedStyle(el).opacity)),0);
  await page.emulateMedia({reducedMotion:'reduce'});assert.deepEqual(await choices.evaluateAll(rows=>rows.map(el=>Number(getComputedStyle(el).opacity))),[1,1,1,1]);
  await page.evaluate(()=>document.activeElement?.blur());await page.keyboard.press('ArrowRight');assert.equal(await page.evaluate(()=>current),24);

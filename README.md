@@ -6,7 +6,7 @@ Slide seminar và demo tương tác về **Lowest Common Ancestor**, giữ theme
 
 Tải [slide-lca.html](slide-lca.html) rồi mở bằng **Chrome hoặc Edge**.
 
-- Bìa + **27 slide**, có ghi chú và các bước minh họa.
+- Bìa + **28 slide**, có ghi chú và các bước minh họa.
 - Font, KaTeX, hiệu ứng, demo và benchmark đều nhúng trong HTML, chạy offline.
 - Gửi cho người khác: **chỉ cần gửi `slide-lca.html`**.
 
@@ -29,14 +29,18 @@ Cụm điều hướng góc trên phải chỉ hiện ở slide Thank You. Các 
 | Bảng đấu 8 đội → cây thư mục → cây số 1–15 | 01–03 |
 | Parent Array: DFS chuẩn bị, code và demo | 04–05 |
 | Binary Lifting: ý tưởng, build, hai pha truy vấn và chứng minh | 06–10 |
-| Euler Tour, chứng minh RMQ và hai khối Sparse Table | 11–13 |
-| So sánh ba hướng LCA, gộp hai lựa chọn RMQ | 14 |
-| Ứng dụng, HLD + Segment Tree | 15–24 |
-| Benchmark, lựa chọn thuật toán, cảm ơn | 25–27 |
+| Euler Tour, chứng minh RMQ, xây và truy vấn Sparse Table | 11–14 |
+| So sánh ba hướng LCA, gộp hai lựa chọn RMQ | 15 |
+| Ứng dụng, HLD + Segment Tree | 16–25 |
+| Benchmark, lựa chọn thuật toán, cảm ơn | 26–28 |
 
 Phần LCA bám [Outline V2](assets/source/outline-v2.txt): dùng chung cây 15 đỉnh, gốc 1 và sentinel 0. Phần HLD giữ cây 10 đỉnh riêng và thuật toán hiện có; có slide chuyển sang tác vụ dữ liệu trên đường đi.
 
-Euler DFS: bấm tay 5 bước đầu, bấm tiếp để tự chạy hết. Benchmark: lần lượt **Chain → Balanced → Random** bằng mũi tên. Mục lục cho phép chọn theo tên slide.
+Euler DFS: bấm tay 5 bước đầu, bấm tiếp để tự chạy hết (350 ms/bước; motion riêng không đổi nhịp các phần khác). Benchmark: lần lượt **Chain → Balanced → Random** bằng mũi tên. Mục lục cho phép chọn theo tên slide.
+
+Phần LCA (bìa và 01–15) có Speaker Notes theo từng nhịp, mục tiêu **840 giây (14 phút)**, cộng 1 phút dự phòng khi tập nói. Thời lượng phần ứng dụng/HLD/benchmark giữ nguyên 600 giây; không tự kéo tổng về 30 phút. Hai ví dụ đầu chỉ cần cặp mặc định rồi PageDown; các ví dụ phụ và preset khác giữ cho Q&A. Phím N hiện Notes trên cùng cửa sổ, không phải presenter view riêng.
+
+Hash `#slide=` dùng ID renderer ổn định, không phải số trang hiển thị; ví dụ `#slide=29&step=0` mở slide xây Sparse Table (trang 13).
 
 ## Chỉnh sửa & kiểm tra
 
@@ -61,6 +65,15 @@ Không cần cài package cho build và hai bộ kiểm tra trên. Sau mỗi l�
 | `benchmark.cjs` | Đo lại hiệu năng; chạy build sau khi đo |
 | `tools/` | Các kiểm tra UI và trình duyệt |
 
-`node verify-browser.cjs` cần Playwright và Edge; ảnh kiểm tra lưu ở thư mục tạm. Các phép kiểm tra DOM không thay thế kiểm tra bố cục trên trình duyệt.
+`node verify-browser.cjs` cần Playwright và Edge; kiểm tra mọi nhịp ở 1920×1080 và 1280×720 khi browser context offline, ảnh kiểm tra lưu ở thư mục tạm. Có thể cài Playwright ngoài repository bằng PowerShell:
+
+```powershell
+$lcaQaRuntime = Join-Path $env:TEMP 'lca-qa-runtime'
+npm.cmd install --prefix $lcaQaRuntime --no-save --package-lock=false playwright
+$env:NODE_PATH = Join-Path $lcaQaRuntime 'node_modules'
+node verify-browser.cjs
+```
+
+Bộ test giữ fingerprint renderer/Notes/thời lượng phần ứng dụng của baseline `c523fa8`, đồng thời kiểm tra hàng/ô Binary Lifting trên mọi cặp và mọi nhịp. Các phép kiểm tra DOM không thay thế kiểm tra bố cục trên trình duyệt.
 
 Benchmark dùng trung vị 3 lượt đo thật, tách build/query. LCA và HLD path max được so sánh theo hai tác vụ riêng; không đo bộ nhớ hay thời gian animation.

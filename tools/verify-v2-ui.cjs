@@ -3,19 +3,19 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const katex=require('../assets/vendor/katex/katex.min.js');
 const files=['algorithms.js','hld.js','content.js','benchmark-results.js','benchmark-view.js','motion.js','visuals.js','inline.js','seminar-v2.js','comparison.js','script.js'];
 const sourceJS=files.map(f=>fs.readFileSync('web-demo/'+f,'utf8')).join('\n');
-function harness(source=sourceJS,mode=''){
+function harness(source=sourceJS,mode='',hash=''){
  class Element{constructor(id){this.id=id;this.innerHTML='';this.dataset={};this.hidden=true;this.open=false;this.value='';this.tagName='DIV';this.listeners={};}setAttribute(){}focus(){document.activeElement=this;}showModal(){this.open=true;}close(){this.open=false;}addEventListener(k,f){this.listeners[k]=f;}click(){this.onclick?.({target:this});}setCustomValidity(){}reportValidity(){} }
  const elements=new Map(),document={compatMode:'CSS1Compat',activeElement:null,body:{dataset:mode?{demoPage:'true'}:{}},getElementById(id){if(!elements.has(id))elements.set(id,new Element(id));return elements.get(id);},querySelectorAll(){return [];},addEventListener(){},documentElement:{style:{setProperty(){}},requestFullscreen:async()=>{document.fullscreenElement=true;}}};
  const timers=new Map(),timeouts=new Map(),windowListeners={};let timerId=0;
- const location={hash:'',search:mode?'?demo='+mode:''};
+ const location={hash,search:mode?'?demo='+mode:''};
  const ctx=vm.createContext({katex,document,console,location,innerWidth:1920,innerHeight:1080,history:{replaceState(){}},URLSearchParams,setInterval(fn,ms){timers.set(++timerId,{fn,ms});return timerId;},clearInterval(id){timers.delete(id);},setTimeout(fn,ms){timeouts.set(++timerId,{fn,ms});return timerId;},clearTimeout(id){timeouts.delete(id);},window:{addEventListener(k,fn){windowListeners[k]=fn;}}});
  vm.runInContext(source+'\nthis.api={slides,A,B,sequence:SLIDE_SEQUENCE,render,gotoSlide,navigate,openDemo,closeDemo,demoMove,setDemoPair,applyDemoLoad,advanceInline,resetInline,getInline,setInlinePair,refreshInline,resetInlinePreset,get current(){return current},get beats(){return beats},get demo(){return demoState},setBeat(i,n){beats[i]=n;render();}};',ctx);
  return {api:ctx.api,elements,timers,timeouts,windowListeners,location};
 }
 const {api,elements,timers,timeouts,windowListeners}=harness(),stage=()=>elements.get('stage').innerHTML;
-assert.equal(api.slides.length,29);assert.equal(api.sequence.length,28);assert.equal(new Set(api.sequence).size,28);
-assert.equal(api.slides.reduce((n,s)=>n+s.time,0),1800);
-assert.equal(api.sequence.reduce((n,id)=>n+api.slides[id].time,0),1800);assert(api.sequence.every(id=>api.slides[id].time>=0));
+assert.equal(api.slides.length,30);assert.equal(api.sequence.length,29);assert.equal(new Set(api.sequence).size,29);
+assert.equal(api.slides.reduce((n,s)=>n+s.time,0),1440);
+assert.equal(api.sequence.reduce((n,id)=>n+api.slides[id].time,0),1440);assert(api.sequence.every(id=>api.slides[id].time>=0));
 assert(!api.sequence.includes(11));assert.equal(api.sequence[api.sequence.indexOf(27)+1],28);
 api.gotoSlide(28);assert(stage().includes('Euler Tour + RMQ'));assert(stage().includes('Segment Tree'));assert(stage().includes('Sparse Table'));assert.equal((stage().match(/class="compare-method"/g)||[]).length,4);assert.equal((stage().match(/class="compare-query"/g)||[]).length,4);assert(stage().includes('O(h)'));assert(stage().includes('O(1)'));assert.equal((stage().match(/role="img"/g)||[]).length,4);
 api.gotoSlide(11);assert.equal(api.current,28);
@@ -72,7 +72,7 @@ const swap=api.getInline(7).steps[1];assert.equal(swap.swapped,true);assert.equa
 api.resetInlinePreset(7);
 // Five manual DFS moves, then one click runs the entire remaining tour and stops.
 api.gotoSlide(9);api.resetInline();for(let i=1;i<=5;i++){api.navigate(1);assert.equal(api.beats[9],i);assert.equal(timers.size,0);}
-api.advanceInline();assert.equal(timers.size,1);assert.equal([...timers.values()][0].ms,700);
+api.advanceInline();assert.equal(timers.size,1);assert.equal([...timers.values()][0].ms,350);
 api.navigate(1);assert.equal(api.beats[9],5);
 for(let i=6;i<29;i++){[...timers.values()][0].fn();assert.equal(api.current,9);assert.equal(api.beats[9],i);}
 assert.equal(timers.size,0);assert(!stage().includes('not-yet'));
@@ -97,6 +97,52 @@ for(const mode of ['bl','euler','hld']){
  if(mode==='hld'){assert(api.applyDemoLoad(9,22));while(api.demo.index<api.demo.steps.length-1)api.demoMove(1);assert.equal(api.demo.steps.at(-1).ans,22);}
  api.closeDemo();assert.equal(api.current,id);assert.equal(api.beats[id],1);
 }
+
+// The refinement changes the LCA section only: exact protected renderer/notes/time fingerprints.
+const crypto=require('node:crypto');
+const digest=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
+const protectedHashes={"12":"75f3ddac018f010e134160494dec7971fcc5f3766021198ebe13b9297a72198a","13":"6b3ec57f268a357c4dbad8794af9817b8311f6461d4cadc4be21a9ff56d7d8fc","14":"a292efae972f62f9d5bd1b7bc350e01d0541e4e7b8a92df95240b3386007399c","15":"2434bae4b91531292c43b050d18a445b70fa4d1855b8f826a64f7e8748eec8b3","16":"e9d8528fa1e8e0fab1ddaf54244e0f29847f45f56eaea4cd70ad83f2648fe688","17":"15cf505044d54c20bbc632cb536309bc5b7fb6403338942683448816e511a07d","18":"a89bc29bd3ad3c08ab3a20975010fac12300cd66cf38005d6ee33890b9dc7fb9","19":"d7309ba036ab5338d1acd88669d82683b3bdbbfffe9967b79bc23bd36e2b1d2c","20":"b08e23b8052c4512acd1e779a745cc34530c0104f76ffa4bc32152f3b0b9a799","21":"feda724c15650ab7bcf2c2930f73cf569646f218b045066e06fb0e188de9ef70","22":"398e306887d6d15a19e0065584b8dff59bc026de9d225938ff397a5b5aee7674","23":"82b428af25d28c0422199e7190219debe16528d446338023c8c13396ba8781fa","24":"701862de531bb3dc02932bb8202d13ac8493265d5bc855e43acf6e0778fc044e"};
+const pristine=harness().api;
+for(let id=12;id<=24;id++){
+ pristine.gotoSlide(id);const slide=pristine.slides[id];
+ const record={id,title:slide.title,notes:slide.notes,time:slide.time,max:slide.max,views:Array.from({length:slide.max+1},(_,n)=>slide.render(n))};
+ assert.equal(digest(record),protectedHashes[id],`protected application changed: ${id}`);
+}
+assert.deepEqual(Array.from(api.sequence).slice(0,16),[0,1,2,3,25,4,5,6,26,7,8,9,10,29,27,28]);
+assert.equal(api.sequence.indexOf(12),16);assert.equal(api.sequence.indexOf(24),28);
+const lcaTimes=[10,35,25,50,45,75,40,45,35,105,75,60,75,60,60,45];
+assert.deepEqual(Array.from(api.sequence.slice(0,16),id=>api.slides[id].time),lcaTimes);
+assert.equal(lcaTimes.reduce((a,b)=>a+b),840);
+assert.equal(api.sequence.slice(16).reduce((a,id)=>a+api.slides[id].time,0),600);
+// New slide derives all examples from the same model and stores indices, not D values.
+assert.deepEqual(Array.from(api.A.eDep.slice(5,9)),[3,2,1,2]);
+assert.equal(api.A.sp[1][5],6);assert.equal(api.A.sp[1][7],7);assert.equal(api.A.sp[2][5],7);
+api.gotoSlide(29);api.setBeat(29,3);assert(stage().includes('st[0][i] = i'));assert(stage().includes('better'));assert(stage().includes('O(m log m) = O(n log n)'));
+assert.equal(elements.get('sectionBreadcrumb').textContent,'LCA · Euler Tour + RMQ');
+api.gotoSlide(6);assert(stage().includes('<strong class="intermediate-ancestor">up[u][k-1]</strong>'));
+api.gotoSlide(25);assert(!stage().includes('chain-worst'));api.gotoSlide(4);assert(!stage().includes('chain-worst'));
+api.setInlinePair(4,'u',4);api.setInlinePair(4,'v',8);const vMove=api.getInline(4).steps.find(s=>s.jumps);
+assert.deepEqual(Array.from(vMove.code),[3,4]);assert.deepEqual(Array.from(vMove.jumpSides),['v']);
+api.setBeat(4,1);assert(/data-motion="edge-8"[^>]*active-edge v-edge/.test(stage()));api.resetInlinePreset(4);
+// Every highlighted lookup remains in a stable table for every ordered pair and every beat.
+let maximumRows=0;
+for(let u=1;u<=15;u++)for(let v=1;v<=15;v++){
+ api.setInlinePair(7,'u',u);api.setInlinePair(7,'v',v);api.gotoSlide(7);const d=api.getInline(7);let fixedRows;
+ for(let n=0;n<d.steps.length;n++){
+  api.setBeat(7,n);const rows=[...stage().matchAll(/<tr><th>(\d+)<\/th>/g)].map(m=>+m[1]);
+  if(fixedRows)assert.deepEqual(rows,fixedRows);else fixedRows=rows;
+  for(const [k,source]of d.steps[n].cells||[])assert(stage().includes(`data-motion="up-${source}-${k}" class="cell selected-cell"`));
+  maximumRows=Math.max(maximumRows,rows.length);
+ }
+}
+assert(maximumRows<=5);api.resetInlinePreset(7);
+api.gotoSlide(8);api.setBeat(8,1);assert(stage().includes('trả 2'));api.setBeat(8,2);assert(stage().includes('trả 1'));api.setBeat(8,3);assert(stage().includes('LCA(8,9) = 4'));
+api.gotoSlide(10);api.resetInlinePreset(10);api.setBeat(10,2);assert(stage().includes('subtree-halo'));api.setBeat(10,4);assert(stage().includes('euler[7] = 2'));
+// Reuse ID hashes for deep links; insertion must not reinterpret them as printed numbers.
+const linked=harness(sourceJS,'','#slide=29&step=2');assert.equal(linked.api.current,29);assert.equal(linked.api.beats[29],2);
+linked.location.hash='#slide=12&step=1';linked.windowListeners.hashchange();assert.equal(linked.api.current,12);assert.equal(linked.api.beats[12],1);
+const traceLink=harness(sourceJS,'','#slide=7&step=7');assert.equal(traceLink.api.beats[7],7);
+
 // Both distributed forms boot without external requests, including Math typesetting.
 const html=fs.readFileSync('slide-lca.html','utf8');assert(!/<(?:script|link)\b[^>]*(?:src|href)\s*=\s*["'](?!data:)/i.test(html));assert(!/url\((?!["']?data:)/i.test([...html.matchAll(/<style>([\s\S]*?)<\/style>/g)].map(m=>m[1]).join('\n')));
 const bundled=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n');assert.equal(harness(bundled).api.current,0);

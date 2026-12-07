@@ -24,6 +24,11 @@ const oldWalk=new Shape({'data-motion':'opening-tracker-u','data-walk-case':'0',
 const walk=new Shape({'data-motion':'opening-tracker-u','data-walk-case':'0','data-walk-x':'50','data-walk-y':'100',class:'opening-tracker'});
 context.motion.play(root([walk]),context.motion.capture(root([oldWalk])));assert.equal(walk.calls.length,1);assert.equal(walk.calls[0].options.duration,620);assert.equal(walk.calls[0].frames[0].transform,'translate(100px,200px)');assert.equal(walk.calls[0].frames.at(-1).transform,'translate(50px,100px)');
 const resetWalk=new Shape({'data-motion':'opening-tracker-u','data-walk-case':'1','data-walk-x':'100','data-walk-y':'200',class:'opening-tracker'});context.motion.play(root([resetWalk]),context.motion.capture(root([walk])));assert.equal(resetWalk.calls.length,0);
+// Euler fast profile finishes each edge/label before writing, within a 350 ms tick.
+const fastOld=new Shape({'data-motion':'label-dfs','data-node':'8','data-scene':'A'}),fastLabel=new Shape({'data-motion':'label-dfs','data-node':'4','data-scene':'A'});
+context.motion.play(root([fastLabel]),context.motion.capture(root([fastOld])),false,{fastEuler:true});assert.equal(fastLabel.calls[0].options.duration,220);
+const fastEdge=new Shape({'data-motion':'edge-8',class:'active-edge u-edge'});context.motion.play(root([fastEdge]),new Map(),false,{fastEuler:true});assert.equal(fastEdge.calls[0].options.duration,220);
+const fastCell=new Shape({'data-motion':'euler-node-5',class:'cell'});context.motion.play(root([fastCell]),context.motion.capture(root([hidden])),false,{fastEuler:true});assert.equal(fastCell.calls[0].options.delay,220);assert.equal(fastCell.calls[0].options.duration,90);assert(fastCell.calls[0].options.delay+fastCell.calls[0].options.duration<350);
 still=true;const staticEdge=new Shape({'data-motion':'edge-8',class:'active-edge'});context.motion.play(root([staticEdge]),new Map());assert.equal(staticEdge.calls.length,0);
 assert(!fs.readFileSync('web-demo/motion.js','utf8').includes('data-route'));
 console.log('PASS: only labeled u/v moves via parents; rejected jump holds; edge draw; Euler write after arrival; unchanged cells stay still; reduced-motion fallback. No browser claims.');

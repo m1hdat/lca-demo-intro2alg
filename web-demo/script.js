@@ -13,7 +13,7 @@ function sectionName(id){
  if([1,2,3].includes(id))return 'LCA · Đặt vấn đề';
  if([25,4].includes(id))return 'LCA · Parent Array';
  if([5,6,26,7,8].includes(id))return 'LCA · Binary Lifting';
- if([9,10,27].includes(id))return 'LCA · Euler Tour + RMQ';
+ if([9,10,29,27].includes(id))return 'LCA · Euler Tour + RMQ';
  if(id===28)return 'LCA · So sánh thuật toán';
  if(id===12||id===13)return 'LCA · Truy vấn đường đi';
  if(id>=14&&id<=21)return 'LCA · HLD + Segment Tree';
@@ -37,13 +37,13 @@ function render(){const before=LcaMotion.capture($('stage')),fresh=lastRendered!
  $('run').disabled=!s.max;$('run').textContent=slideTimer?'Dừng':'Chạy ví dụ';$('reset').disabled=!s.max;
  $('notesTitle').textContent=`${current?'Slide '+slideNumber(current):'Bìa'} · ${s.time?s.time+' giây':'Mở đầu'}`;
  $('notesBody').innerHTML=s.notes.map(t=>`<p>${esc(renumberReferences(t)).replace(/\[CLICK ([^\]]+)\]/g,'<strong>[CLICK $1]</strong>')}</p>`).join('');
- LcaMotion.play($('stage'),query?.steps[n]?.swapped?new Map():before,fresh);updateHash();
+ LcaMotion.play($('stage'),query?.steps[n]?.swapped?new Map():before,fresh,{fastEuler:current===9&&n>5});updateHash();
 }
 function navigate(delta){if(current===9&&delta>0&&slideTimer)return;stopSlideAuto();if(demoState||$('toc').open)return;if(current===9&&delta>0&&beats[9]===5){startSlideAuto();return;}const s=slides[current];if(delta>0){if(beats[current]<s.max)beats[current]++;else if(current!==lastSlide)current=adjacentSlide(1);}else if(beats[current])beats[current]--;else if(current){current=adjacentSlide(-1);beats[current]=slides[current].max;}render();}
 function gotoSlide(i){stopSlideAuto();current=Math.max(0,Math.min(slides.length-1,i));if(!SLIDE_SEQUENCE.includes(current))current=28;render();}
 function advanceInline(){if(!slides[current].demo||beats[current]>=slides[current].max)return;if(current===9){navigate(1);return;}stopSlideAuto();beats[current]++;render();}
 function resetInline(){stopSlideAuto();beats[current]=0;render();}
-function startSlideAuto(){stopSlideAuto();if(!slides[current].max)return;if(beats[current]===slides[current].max)beats[current]=0;slideTimer=setInterval(()=>{if(beats[current]<slides[current].max)beats[current]++;if(beats[current]===slides[current].max)stopSlideAuto();render();},current===9?700:1250);render();}
+function startSlideAuto(){stopSlideAuto();if(!slides[current].max)return;if(beats[current]===slides[current].max)beats[current]=0;slideTimer=setInterval(()=>{if(beats[current]<slides[current].max)beats[current]++;if(beats[current]===slides[current].max)stopSlideAuto();render();},current===9?350:1250);render();}
 function options(selected,count=demoState?.mode==='hld'?10:15){return Array.from({length:count},(_,i)=>`<option value="${i+1}" ${selected===i+1?'selected':''}>${i+1}</option>`).join('');}
 function legacyBinaryTrace(u,v){
  if(u===8&&v===7)return blPreset();
@@ -113,9 +113,16 @@ $('notesBtn').onclick=()=>{$('notes').hidden=!$('notes').hidden;};$('closeNotes'
 async function toggleFull(){try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{$('fullBtn').textContent='Dùng F11';}}
 $('fullBtn').onclick=toggleFull;
 $('demo').addEventListener('cancel',e=>{e.preventDefault();closeDemo();});
-window.addEventListener('keydown',e=>{if(e.ctrlKey||e.altKey||e.metaKey||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)||e.target.isContentEditable)return;if(e.target.tagName==='BUTTON'&&[' ','Enter'].includes(e.key))return;if(demoState){if(e.key.toLowerCase()==='r'){$('dReset').click();return;}if(['ArrowRight','ArrowLeft',' '].includes(e.key)){e.preventDefault();demoMove(e.key==='ArrowLeft'?-1:1);}return;}if($('toc').open)return;const key=e.key.toLowerCase();if(key==='pagedown'){e.preventDefault();gotoSlide(adjacentSlide(1));return;}if(key==='pageup'){e.preventDefault();gotoSlide(adjacentSlide(-1));return;}if(key==='arrowright'||key===' '){e.preventDefault();navigate(1);}if(key==='arrowleft'){e.preventDefault();navigate(-1);}if(key==='m')$('tocBtn').click();if(key==='n')$('notesBtn').click();if(key==='f')toggleFull();if(key==='r'&&slides[current].demo)resetInline();if(key==='home'){current=0;beats[0]=0;render();}if(key==='end'){current=lastSlide;render();}});
+window.addEventListener('keydown',e=>{if(e.ctrlKey||e.altKey||e.metaKey||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)||e.target.isContentEditable)return;if(e.target.tagName==='BUTTON'&&[' ','Enter'].includes(e.key))return;if(demoState){if(e.key.toLowerCase()==='r'){$('dReset').click();return;}if(['ArrowRight','ArrowLeft',' '].includes(e.key)){e.preventDefault();demoMove(e.key==='ArrowLeft'?-1:1);}return;}if($('toc').open)return;const key=e.key.toLowerCase();if(key==='pagedown'){e.preventDefault();gotoSlide(adjacentSlide(1));return;}if(key==='pageup'){e.preventDefault();gotoSlide(adjacentSlide(-1));return;}if(key==='arrowright'||key===' '){e.preventDefault();navigate(1);}if(key==='arrowleft'){e.preventDefault();navigate(-1);}if(key==='m')$('tocBtn').click();if(key==='n')$('notesBtn').click();if(key==='f')toggleFull();if(key==='r'&&slides[current].demo)resetInline();if(key==='home'){stopSlideAuto();current=0;beats[0]=0;render();}if(key==='end'){stopSlideAuto();current=lastSlide;render();}});
 window.addEventListener('resize',scale);document.addEventListener('fullscreenchange',scale);
-const initial=new URLSearchParams(location.hash.slice(1)),requested=Number(initial.get('slide'));
-if(Number.isInteger(requested)&&requested>=0&&requested<slides.length){current=SLIDE_SEQUENCE.includes(requested)?requested:28;beats[current]=Math.max(0,Math.min(slides[current].max,Number(initial.get('step'))||0));}
+function readSlideHash(){
+ const params=new URLSearchParams(location.hash.slice(1)),requested=Number(params.get('slide'));
+ if(!Number.isInteger(requested)||requested<0||requested>=slides.length)return;
+ current=SLIDE_SEQUENCE.includes(requested)?requested:28;
+ if(V2_QUERY_IDS.includes(current))slides[current].max=getInline(current).steps.length-1;
+ beats[current]=Math.max(0,Math.min(slides[current].max,Number(params.get('step'))||0));
+}
+readSlideHash();
+window.addEventListener('hashchange',()=>{stopSlideAuto();readSlideHash();render();});
 scale();render();
 if(standaloneDemo){const requestedMode=new URLSearchParams(location.search||'').get('demo'),mode=['bl','euler','hld'].includes(requestedMode)?requestedMode:'bl';gotoSlide({bl:7,euler:10,hld:19}[mode]);openDemo(mode);}
