@@ -1,17 +1,22 @@
 // Run with: node verify.cjs. No packages or browser required.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const ctx=vm.createContext({console});
-vm.runInContext(fs.readFileSync('web-demo/algorithms.js','utf8')+'\n'+fs.readFileSync('web-demo/hld.js','utf8')+'\nthis.testAPI={createLCA,createHLD,TREE_A,TREE_B,LOADS,SegmentMax};',ctx);
-const {createLCA,createHLD,TREE_A,TREE_B,LOADS,SegmentMax}=ctx.testAPI;
+vm.runInContext(fs.readFileSync('web-demo/algorithms.js','utf8')+'\n'+fs.readFileSync('web-demo/hld.js','utf8')+'\nthis.testAPI={createLCA,createHLD,TREE_A,TREE_B,OPENING_TREE,LOADS,SegmentMax};',ctx);
+const {createLCA,createHLD,TREE_A,TREE_B,OPENING_TREE,LOADS,SegmentMax}=ctx.testAPI;
 const plain=x=>JSON.parse(JSON.stringify(x));
 const a=createLCA(TREE_A),b=createHLD();
+const opening=createLCA(OPENING_TREE);
+for(let n=2;n<=15;n++)assert.equal(opening.par[n],Math.floor(n/2));
+const children=m=>Array.from({length:m.n},(_,i)=>m.edges.filter(([u])=>u===i+1).length);
+assert.equal(children(a)[0],4);assert.equal(children(b)[0],3);
+assert.deepEqual([...new Set([...children(a),...children(b)])].sort(),[0,1,2,3,4]);
 assert.equal(a.par[8],4);assert.equal(b.par[8],4);
 assert.equal(a.first[8],3);assert.equal(a.first[11],11);assert.equal(a.euler.length,29);
-assert.deepEqual(plain(a.euler),[1,2,4,8,4,9,4,2,5,10,5,11,5,2,1,3,6,12,6,13,6,3,7,14,7,15,7,3,1]);
-assert.deepEqual(plain(b.sz.slice(1)),[10,5,4,3,1,3,1,1,1,1]);
-assert.deepEqual(plain(b.order.slice(1)),[1,2,4,7,8,5,3,6,9,10]);
-assert.deepEqual(plain(b.order.slice(1).map(u=>b.head[u])),[1,1,1,1,8,5,3,3,3,10]);
-assert.deepEqual(plain(b.query(8,10).filter(s=>s.range).map(s=>s.range)),[[5,5],[10,10],[7,8],[1,3]]);
+assert.deepEqual(plain(a.euler),[1,2,4,8,4,9,4,2,5,10,5,11,5,2,1,3,7,14,7,15,7,3,1,6,12,6,1,13,1]);
+assert.deepEqual(plain(b.sz.slice(1)),[10,4,4,3,1,3,1,1,1,1]);
+assert.deepEqual(plain(b.order.slice(1)),[1,2,4,7,8,3,6,9,10,5]);
+assert.deepEqual(plain(b.order.slice(1).map(u=>b.head[u])),[1,1,1,1,8,3,3,3,10,5]);
+assert.deepEqual(plain(b.query(8,10).filter(s=>s.range).map(s=>s.range)),[[5,5],[9,9],[6,7],[1,3]]);
 assert.deepEqual(plain(b.query(8,10)[3].nodes),[3,6]);
 assert.equal(b.query(8,10).at(-1).ans,10);b.update(10,1);assert.equal(b.query(8,10).at(-1).ans,8);
 function path(m,u,v){const w=m.algo1(u,v).at(-1).lca,ns=[];while(u!==w){ns.push(u);u=m.par[u];}ns.push(w);while(v!==w){ns.push(v);v=m.par[v];}return ns;}

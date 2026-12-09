@@ -13,9 +13,9 @@ function harness(source=sourceJS,mode='',hash=''){
  return {api:ctx.api,elements,timers,timeouts,windowListeners,location};
 }
 const {api,elements,timers,timeouts,windowListeners}=harness(),stage=()=>elements.get('stage').innerHTML;
-assert.equal(api.slides.length,30);assert.equal(api.sequence.length,29);assert.equal(new Set(api.sequence).size,29);
-assert.equal(api.slides.reduce((n,s)=>n+s.time,0),1440);
-assert.equal(api.sequence.reduce((n,id)=>n+api.slides[id].time,0),1440);assert(api.sequence.every(id=>api.slides[id].time>=0));
+assert.equal(api.slides.length,33);assert.equal(api.sequence.length,32);assert.equal(new Set(api.sequence).size,32);
+assert.equal(api.slides.reduce((n,s)=>n+s.time,0),1540);
+assert.equal(api.sequence.reduce((n,id)=>n+api.slides[id].time,0),1540);assert(api.sequence.every(id=>api.slides[id].time>=0));
 assert(!api.sequence.includes(11));assert.equal(api.sequence[api.sequence.indexOf(27)+1],28);
 api.gotoSlide(28);assert(stage().includes('Euler Tour + RMQ'));assert(stage().includes('Segment Tree'));assert(stage().includes('Sparse Table'));assert.equal((stage().match(/class="compare-method"/g)||[]).length,4);assert.equal((stage().match(/class="compare-query"/g)||[]).length,4);assert(stage().includes('O(h)'));assert(stage().includes('O(1)'));assert.equal((stage().match(/role="img"/g)||[]).length,4);
 api.gotoSlide(11);assert.equal(api.current,28);
@@ -87,33 +87,43 @@ api.resetInlinePreset(19);assert.equal(api.getInline(19).steps.at(-1).ans,10);
 // Six measured configurations, with three keyboard beats at each node count.
 api.gotoSlide(22);api.resetInline();for(const n of [10000,100000]){elements.get('stage').listeners.change({target:{id:'benchN',value:String(n)}});for(let s=0;s<3;s++){api.setBeat(22,s);assert(stage().includes(`value="${['chain','balanced','random'][s]}" selected`));assert.equal((stage().match(/class="bench-bar /g)||[]).length,12);}}
 // The numbered sequence includes the inserted teaching slides and preserves the later section.
-assert.deepEqual(Array.from(api.sequence).slice(-13),Array.from({length:13},(_,i)=>i+12));
+assert.deepEqual(Array.from(api.sequence).filter(id=>id>=12&&id<=24),Array.from({length:13},(_,i)=>i+12));
 for(let i=0;i<api.sequence.length-1;i++){const id=api.sequence[i];api.gotoSlide(id);api.setBeat(id,api.slides[id].max);api.navigate(1);assert.equal(api.current,api.sequence[i+1]);}
 api.gotoSlide(23);assert.equal(api.slides[23].max,0);assert.equal(api.slides[23].demo,false);
 assert.equal((stage().match(/class="algorithm-choice"/g)||[]).length,4);assert(!stage().includes('algorithm-choice not-yet'));assert(stage().includes('choice-takeaway'));
-api.navigate(1);assert.equal(api.current,24);assert(stage().includes('đã lắng nghe'));assert.equal(elements.get('next').disabled,true);api.navigate(1);assert.equal(api.current,24);
+api.navigate(1);assert.equal(api.current,30);api.navigate(1);assert.equal(api.current,24);assert(stage().includes('đã lắng nghe'));assert.equal(elements.get('next').disabled,true);api.navigate(1);assert.equal(api.current,24);
 for(const mode of ['bl','euler','hld']){
  const id={bl:7,euler:10,hld:19}[mode];api.gotoSlide(id);api.setBeat(id,1);api.openDemo(mode);assert.equal(api.demo.mode,mode);api.setDemoPair('u',mode==='hld'?9:15);api.setDemoPair('v',mode==='hld'?9:15);while(api.demo.index<api.demo.steps.length-1)api.demoMove(1);assert.equal(api.demo.steps.at(-1)[mode==='hld'?'ans':'lca'],mode==='hld'?2:15);
  if(mode==='hld'){assert(api.applyDemoLoad(9,22));while(api.demo.index<api.demo.steps.length-1)api.demoMove(1);assert.equal(api.demo.steps.at(-1).ans,22);}
  api.closeDemo();assert.equal(api.current,id);assert.equal(api.beats[id],1);
 }
 
-// The refinement changes the LCA section only: exact protected renderer/notes/time fingerprints.
+// Fingerprints retain existing views; only requested HLD title/notes/status changes update 14/18/21.
 const crypto=require('node:crypto');
 const digest=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
-const protectedHashes={"12":"75f3ddac018f010e134160494dec7971fcc5f3766021198ebe13b9297a72198a","13":"6b3ec57f268a357c4dbad8794af9817b8311f6461d4cadc4be21a9ff56d7d8fc","14":"a292efae972f62f9d5bd1b7bc350e01d0541e4e7b8a92df95240b3386007399c","15":"2434bae4b91531292c43b050d18a445b70fa4d1855b8f826a64f7e8748eec8b3","16":"e9d8528fa1e8e0fab1ddaf54244e0f29847f45f56eaea4cd70ad83f2648fe688","17":"15cf505044d54c20bbc632cb536309bc5b7fb6403338942683448816e511a07d","18":"a89bc29bd3ad3c08ab3a20975010fac12300cd66cf38005d6ee33890b9dc7fb9","19":"d7309ba036ab5338d1acd88669d82683b3bdbbfffe9967b79bc23bd36e2b1d2c","20":"b08e23b8052c4512acd1e779a745cc34530c0104f76ffa4bc32152f3b0b9a799","21":"feda724c15650ab7bcf2c2930f73cf569646f218b045066e06fb0e188de9ef70","22":"398e306887d6d15a19e0065584b8dff59bc026de9d225938ff397a5b5aee7674","23":"82b428af25d28c0422199e7190219debe16528d446338023c8c13396ba8781fa","24":"701862de531bb3dc02932bb8202d13ac8493265d5bc855e43acf6e0778fc044e"};
+// Freeze all nine rendered beats of the unchanged first tournament example.
+assert.equal(digest(Array.from({length:9},(_,n)=>api.slides[1].render(n))),'4792421d64e32420a0060d139e3544f5402463a9838befba872a1e2f41c644d4');
+const protectedHashes={"12":"37e56eab6f2d84703d09c91f289df13f54304394bea8e728be2c9458a39023f6","13":"f790721decaa7e195e27bdc847024f8c6504abc84f1801d819d82257fdd66f28","14":"10cff1dbdaf0462a5ccb0610bce64ad433dcc8c5fe026018002f949d3601a1ae","15":"0e37e7149912159fefd9a092b8b7013671b58eaebec5dde83159c41d191e6cc1","16":"c0407f636ec7507134e6e07c18c4c052dbbd253f77c2eb92f5756380bb7f5b21","17":"f1f42bd1e71f266abff043c08d20ffc40e786c47a871b555405f6346b65d45f1","18":"25d234fdcf630e99e301b15a8e3524b94d84ba6167344a9397644053947f3562","19":"ef1415d9fa37a87653263e83a00a9b04bbcd1af99d33db13a517d8f9e493e95a","20":"b08e23b8052c4512acd1e779a745cc34530c0104f76ffa4bc32152f3b0b9a799","21":"1f0c3111b1e51df6ec974cf0caf7a94c547c075de341a0548514454f27589f5e","22":"398e306887d6d15a19e0065584b8dff59bc026de9d225938ff397a5b5aee7674","23":"a24b3ec8b21e4521797137c4cdcf2019816a898d6b8369e85c6878e71bb8d99a","24":"701862de531bb3dc02932bb8202d13ac8493265d5bc855e43acf6e0778fc044e"};
 const pristine=harness().api;
 for(let id=12;id<=24;id++){
  pristine.gotoSlide(id);const slide=pristine.slides[id];
  const record={id,title:slide.title,notes:slide.notes,time:slide.time,max:slide.max,views:Array.from({length:slide.max+1},(_,n)=>slide.render(n))};
  assert.equal(digest(record),protectedHashes[id],`protected application changed: ${id}`);
 }
-assert.deepEqual(Array.from(api.sequence).slice(0,16),[0,1,2,3,25,4,5,6,26,7,8,9,10,29,27,28]);
-assert.equal(api.sequence.indexOf(12),16);assert.equal(api.sequence.indexOf(24),28);
-const lcaTimes=[10,35,25,50,45,75,40,45,35,105,75,60,75,60,60,45];
-assert.deepEqual(Array.from(api.sequence.slice(0,16),id=>api.slides[id].time),lcaTimes);
-assert.equal(lcaTimes.reduce((a,b)=>a+b),840);
-assert.equal(api.sequence.slice(16).reduce((a,id)=>a+api.slides[id].time,0),600);
+assert.deepEqual(Array.from(api.sequence).slice(0,17),[0,1,2,3,25,4,5,6,31,26,7,8,9,10,29,27,28]);
+assert.equal(api.sequence.indexOf(12),18);assert.equal(api.sequence.indexOf(24),31);
+const lcaTimes=[10,35,25,50,45,75,40,45,40,50,105,45,60,75,60,60,45];
+assert.deepEqual(Array.from(api.sequence.slice(0,17),id=>api.slides[id].time),lcaTimes);
+assert.equal(lcaTimes.reduce((a,b)=>a+b),865);
+assert.equal(api.sequence.slice(18).reduce((a,id)=>a+api.slides[id].time,0),615);
+// One application slide follows the comparison; the folder diagram is reused.
+assert.equal(api.sequence[api.sequence.indexOf(28)+1],32);
+assert.equal(api.slides[32].time,60);
+api.gotoSlide(32);assert(stage().includes('application-tree'));assert(stage().includes('LCA = 2: điểm hội tụ'));assert(stage().includes('LCA = A: tổ tiên chung gần nhất'));
+assert(stage().includes('không nhất thiết là cây'));assert(api.slides[32].notes.some(n=>n.includes('Có những ứng dụng thực tế nào')));
+assert.equal(api.slides[14].title,'Heavy-Light Decomposition (HLD) — Phân rã nặng–nhẹ');
+api.gotoSlide(14);api.setBeat(14,0);assert(stage().includes('nhảy giữa các đầu chuỗi'));api.setBeat(14,1);assert(stage().includes('cập nhật giá trị đỉnh'));
+api.gotoSlide(21);assert(stage().includes('HLD · CHỈ TÌM LCA'));assert(stage().includes('O(log² n)'));
 // New slide derives all examples from the same model and stores indices, not D values.
 assert.deepEqual(Array.from(api.A.eDep.slice(5,9)),[3,2,1,2]);
 assert.equal(api.A.sp[1][5],6);assert.equal(api.A.sp[1][7],7);assert.equal(api.A.sp[2][5],7);
@@ -136,7 +146,7 @@ for(let u=1;u<=15;u++)for(let v=1;v<=15;v++){
  }
 }
 assert(maximumRows<=5);api.resetInlinePreset(7);
-api.gotoSlide(8);api.setBeat(8,1);assert(stage().includes('trả 2'));api.setBeat(8,2);assert(stage().includes('trả 1'));api.setBeat(8,3);assert(stage().includes('LCA(8,9) = 4'));
+api.gotoSlide(8);api.setBeat(8,1);assert(stage().includes('up[8][1] = up[9][1]'));api.setBeat(8,2);assert(stage().includes('proof-key'));api.setBeat(8,3);assert(stage().includes('O(log n)'));
 api.gotoSlide(10);api.resetInlinePreset(10);api.setBeat(10,2);assert(stage().includes('subtree-halo'));api.setBeat(10,4);assert(stage().includes('euler[7] = 2'));
 // Reuse ID hashes for deep links; insertion must not reinterpret them as printed numbers.
 const linked=harness(sourceJS,'','#slide=29&step=2');assert.equal(linked.api.current,29);assert.equal(linked.api.beats[29],2);

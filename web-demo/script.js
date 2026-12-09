@@ -2,6 +2,7 @@
 const $=id=>document.getElementById(id);
 const standaloneDemo=document.body?.dataset.demoPage==='true';
 const A=createLCA(TREE_A),B=createHLD();
+const openingModel=createLCA(OPENING_TREE);
 const slideNumber=id=>SLIDE_SEQUENCE.indexOf(id);
 const renumberReferences=text=>text.replace(/Slide\s+0?(\d{1,2})(?!\d)/gi,(match,id)=>`Slide ${String(slideNumber(Number(id))).padStart(2,'0')}`);
 const lastSlide=SLIDE_SEQUENCE.at(-1);
@@ -12,9 +13,11 @@ function sectionName(id){
  if(id===0)return 'LCA · Nhóm 4';
  if([1,2,3].includes(id))return 'LCA · Đặt vấn đề';
  if([25,4].includes(id))return 'LCA · Parent Array';
- if([5,6,26,7,8].includes(id))return 'LCA · Binary Lifting';
+ if([5,6,31,26,7,8].includes(id))return 'LCA · Binary Lifting';
  if([9,10,29,27].includes(id))return 'LCA · Euler Tour + RMQ';
  if(id===28)return 'LCA · So sánh thuật toán';
+ if(id===32)return 'LCA · Ứng dụng thực tế';
+ if(id===30)return 'LCA · Tài liệu tham khảo';
  if(id===12||id===13)return 'LCA · Truy vấn đường đi';
  if(id>=14&&id<=21)return 'LCA · HLD + Segment Tree';
  return id===22?'LCA · Benchmark':id===23?'LCA · Lựa chọn thuật toán':'LCA · Câu hỏi & trao đổi';
@@ -102,6 +105,19 @@ $('stage').onclick=e=>{const b=e.target.closest('button');
  if(b?.dataset.inline){const action=b.dataset.inline;if(action==='next')advanceInline();else if(action==='back'){beats[current]=Math.max(0,beats[current]-1);stopSlideAuto();render();}else if(action==='reset')resetInline();else if(action==='preset')resetInlinePreset(current);else if(action==='update10'){const d=getInline(19);d.model.update(10,1);refreshInline(19);beats[19]=0;stopSlideAuto();render();}return;}
  const node=e.target.closest('[data-pick]');if(node&&[4,7,10,19].includes(current))setInlinePair(current,getInline(current).pick,Number(node.dataset.pick));
 };
+// Capture before a control re-renders and detaches its original event target.
+const mouseControlSelector='button,a,input,select,textarea,label,summary,details,[data-pick],[role="button"],[role="link"],[contenteditable]:not([contenteditable="false"]),#dock,#notes,dialog';
+function navigateByMouse(e,delta){
+ if(e.defaultPrevented||demoState||$('toc').open||e.target.closest(mouseControlSelector)||e.target.isContentEditable)return;
+ navigate(delta);
+}
+$('viewport').addEventListener('click',e=>{if(e.button===0)navigateByMouse(e,1);},true);
+$('viewport').addEventListener('contextmenu',e=>{
+ const prevented=e.defaultPrevented;
+ // Use contextmenu only for the right button: auxclick would double the action.
+ if(e.button===2&&!prevented)navigateByMouse(e,-1);
+ e.preventDefault();
+});
 $('stage').addEventListener('change',e=>{if(e.target.id==='benchN'){benchmarkSelection.n=Number(e.target.value);render();}if(e.target.id==='benchShape'){benchmarkSelection.shape=e.target.value;beats[22]=['chain','balanced','random'].indexOf(e.target.value);stopSlideAuto();render();}});
 $('stage').addEventListener('keydown',e=>{const node=e.target.closest?.('[data-pick]');if(node&&[4,7,10,19].includes(current)&&['Enter',' '].includes(e.key)){e.preventDefault();e.stopPropagation();setInlinePair(current,getInline(current).pick,Number(node.dataset.pick));$('stage').querySelector?.('[data-pick="'+node.dataset.pick+'"]')?.focus();}});
 $('demoStage').onclick=e=>{const node=e.target.closest('[data-pick]');if(node&&demoState){const side=demoState.pickSide;setDemoPair(side,Number(node.dataset.pick));demoState.pickSide=side==='u'?'v':'u';renderDemo();}};

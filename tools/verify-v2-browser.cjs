@@ -13,7 +13,7 @@ const root=path.resolve(__dirname,'..'),out=process.env.LCA_QA_DIR||path.join(os
  await page.mouse.move(300,300);await page.waitForTimeout(250);
  assert.equal(await page.locator('#dock').isVisible(),false);
  await page.keyboard.press('End');assert(await page.locator('#dock').isVisible());assert(!(await page.locator('#sectionBreadcrumb').isVisible()));
- await page.locator('#prev').click();assert.equal(await page.evaluate(()=>current),23);assert(!(await page.locator('#dock').isVisible()));
+ await page.locator('#prev').click();assert.equal(await page.evaluate(()=>current),30);assert(!(await page.locator('#dock').isVisible()));
  await page.evaluate(()=>{gotoSlide(4);resetInlinePreset(4);});
  assert.equal(await page.locator('#sectionBreadcrumb').textContent(),'LCA · Parent Array');
  await page.keyboard.press('Space');assert.equal(await page.evaluate(()=>beats[4]),1);
@@ -27,7 +27,7 @@ const root=path.resolve(__dirname,'..'),out=process.env.LCA_QA_DIR||path.join(os
  await page.keyboard.press('m');assert(await page.locator('#toc').isVisible());await page.keyboard.press('Escape');
  await page.keyboard.press('f');assert(await page.evaluate(()=>!!document.fullscreenElement));await page.keyboard.press('f');
  const stepForward=async()=>{await page.evaluate(()=>document.activeElement?.blur());await page.keyboard.press('Space');};
- const sequence=await page.evaluate(()=>SLIDE_SEQUENCE);assert.equal(sequence.length,29);
+ const sequence=await page.evaluate(()=>SLIDE_SEQUENCE);assert.equal(sequence.length,32);
  for(const id of sequence){
   if(!await page.evaluate(id=>slides[id].demo,id))continue;
   await page.evaluate(id=>{gotoSlide(id);beats[id]=0;render();document.activeElement?.blur();},id);
@@ -97,7 +97,7 @@ const root=path.resolve(__dirname,'..'),out=process.env.LCA_QA_DIR||path.join(os
  // Real keyboard progression through all six benchmark configurations.
  await page.evaluate(()=>{gotoSlide(22);resetInline();});for(const n of ['10000','100000']){await page.locator('#benchN').selectOption(n);for(let s=0;s<3;s++){await page.evaluate(s=>{beats[22]=s;render();},s);assert.equal(await page.locator('#benchShape').inputValue(),['chain','balanced','random'][s]);assert.equal(await page.locator('.bench-bar').count(),12);}}
  // Static LCA → existing applications → closing slide, including fullscreen.
- await page.evaluate(()=>{gotoSlide(28);beats[28]=slides[28].max;render();document.activeElement?.blur();});await page.keyboard.press('ArrowRight');assert.equal(await page.evaluate(()=>current),12);
+ await page.evaluate(()=>{gotoSlide(28);beats[28]=slides[28].max;render();document.activeElement?.blur();});await page.keyboard.press('ArrowRight');assert.equal(await page.evaluate(()=>current),32);await page.keyboard.press('ArrowRight');assert.equal(await page.evaluate(()=>current),12);
  await page.keyboard.press('f');assert(await page.evaluate(()=>!!document.fullscreenElement));
  await page.keyboard.press('End');assert.equal(await page.evaluate(()=>current),24);await page.screenshot({path:path.join(out,'fullscreen-thanks.png')});await page.keyboard.press('Home');assert.equal(await page.evaluate(()=>current),0);await page.screenshot({path:path.join(out,'fullscreen-cover.png')});
  await page.evaluate(()=>document.exitFullscreen());
@@ -113,12 +113,12 @@ const root=path.resolve(__dirname,'..'),out=process.env.LCA_QA_DIR||path.join(os
  await page.waitForFunction(()=>beats[9]===28,null,{timeout:12000});assert.equal(await page.evaluate(()=>beats[9]),28);assert.equal(await page.evaluate(()=>slideTimer),null);
  await page.keyboard.press('r');assert.equal(await page.evaluate(()=>beats[9]),0);
  await page.evaluate(()=>{for(let n=0;n<6;n++)navigate(1);});await page.keyboard.press('PageDown');assert.equal(await page.evaluate(()=>current),10);assert.equal(await page.evaluate(()=>slideTimer),null);
- for(const [id,number]of [[29,13],[27,14],[28,15],[12,16],[19,23],[24,28]]){
+ for(const [id,number]of [[29,14],[27,15],[28,16],[12,18],[19,25],[24,31]]){
   await page.goto('file:///'+path.join(root,'slide-lca.html').replaceAll('\\','/')+`#slide=${id}&step=0`);
   assert.equal(await page.evaluate(()=>current),id);if(id)assert((await page.locator('#stage .page').textContent()).startsWith(String(number).padStart(2,'0')));
  }
- await page.keyboard.press('m');assert.equal(await page.locator('#tocList button').count(),29);await page.locator('#tocList [data-go="29"]').click();assert.equal(await page.evaluate(()=>current),29);
- // Slide 27 reveals four rows automatically, replays on re-entry and keeps geometry.
+ await page.keyboard.press('m');assert.equal(await page.locator('#tocList button').count(),32);await page.locator('#tocList [data-go="29"]').click();assert.equal(await page.evaluate(()=>current),29);
+ // Slide 28 reveals four rows automatically, replays on re-entry and keeps geometry.
  await page.evaluate(()=>gotoSlide(23));
  const choices=page.locator('#stage .algorithm-choice');assert.equal(await choices.count(),4);
  const tops=await choices.evaluateAll(rows=>rows.map(el=>el.offsetTop));
@@ -132,7 +132,7 @@ const root=path.resolve(__dirname,'..'),out=process.env.LCA_QA_DIR||path.join(os
  await page.screenshot({path:path.join(out,'slide-27-auto-reveal.png')});
  await page.evaluate(()=>{gotoSlide(22);gotoSlide(23);});assert.equal(await choices.last().evaluate(el=>Number(getComputedStyle(el).opacity)),0);
  await page.emulateMedia({reducedMotion:'reduce'});assert.deepEqual(await choices.evaluateAll(rows=>rows.map(el=>Number(getComputedStyle(el).opacity))),[1,1,1,1]);
- await page.evaluate(()=>document.activeElement?.blur());await page.keyboard.press('ArrowRight');assert.equal(await page.evaluate(()=>current),24);
+ await page.evaluate(()=>document.activeElement?.blur());await page.keyboard.press('ArrowRight');assert.equal(await page.evaluate(()=>current),30);await page.keyboard.press('ArrowRight');assert.equal(await page.evaluate(()=>current),24);
  fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({states,failures,errors},null,2));await browser.close();
  console.log(JSON.stringify({states,failures,errors,screenshots:out},null,2));assert.deepEqual(errors,[]);assert.deepEqual(failures,[]);
  console.log('PASS: browser layouts, offline assets, code/query interaction, preserved HLD, fullscreen and viewport scaling.');

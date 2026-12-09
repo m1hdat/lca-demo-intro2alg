@@ -121,11 +121,11 @@ const SLIDE_CONTENT = [
   },
   {
     "title": "Từ Binary Lifting đến truy vấn đường đi",
-    "label": "CÂY B · TRỌNG SỐ CẠNH TĨNH",
+    "label": "CÂY B · GIÁ TRỊ TẠI ĐỈNH",
     "time": 35,
     "notes": [
-      "Cây B lấy từ Hình 1 của DOCX. Đây là max TRỌNG SỐ CẠNH tĩnh, khác giá trị tại đỉnh của phần tiếp theo.",
-      "[CLICK 1] Tô đường 8–4–2–1–3–6–10. Các trọng số lần lượt 3,9,5,7,15,12; max=15. Binary Lifting có thể lưu max cho mỗi bước nhảy, truy vấn O(log n)."
+      "Cây B giữ nguyên cấu trúc và cặp (8,10). Dùng đúng LOADS trước cập nhật của HLD: các đỉnh 1..10 có giá trị 4,7,5,3,2,8,1,6,2,10. ID nằm trong nút; giá trị ghi dưới nút, có nhãn. Dấu * tại 5,7,9 giữ quy ước giá trị mẫu của HLD.",
+      "[CLICK 1] Tô đường 8–4–2–1–3–6–10; giá trị tương ứng 6,3,7,4,5,8,10. Lấy cả đầu mút 8,10 và LCA 1. Max=10 tại đỉnh 10, không phải max trọng số cạnh. Binary Lifting có thể tiền xử lý thêm max trên các bước nhảy khi giá trị đỉnh không thay đổi; truy vấn O(log n). Khi ghép hai nửa đường đi, bảo đảm tính cả LCA; lặp LCA không đổi kết quả max. Chuyển: nếu giá trị tại một đỉnh thay đổi thì xử lý thế nào?"
     ]
   },
   {
@@ -133,7 +133,7 @@ const SLIDE_CONTENT = [
     "label": "TẢI XỬ LÝ TẠI ĐỈNH",
     "time": 35,
     "notes": [
-      "[CLICK 1] Thay giá trị đỉnh 10 từ 10 thành 1. Ta cần kết quả truy vấn phản ánh giá trị mới. Đây là giá trị đỉnh, không dùng lại trọng số cạnh 15.",
+      "[CLICK 1] Thay giá trị đỉnh 10 từ 10 thành 1. Ta cần kết quả truy vấn phản ánh giá trị mới. Cùng bộ giá trị và đường đi vừa minh họa: max phải đổi từ 10 thành 8.",
       "Duyệt trực tiếp có tổng O(nq) nếu có q truy vấn max. Cách xây lại toàn bộ bảng max sau mỗi cập nhật tốn O(n log n); đây là cách so sánh cụ thể, không khẳng định mọi biến thể đều phải làm vậy."
     ]
   },
@@ -160,7 +160,7 @@ const SLIDE_CONTENT = [
     "label": "CÂY B · KÍCH THƯỚC CÂY CON",
     "time": 40,
     "notes": [
-      "[CLICK 1] Hiện size. Theo ID 1–10: 10,5,4,3,1,3,1,1,1,1. Tại gốc, 2 là con nặng vì 5>4.",
+      "[CLICK 1] Hiện size. Theo ID 1–10: 10,4,4,3,1,3,1,1,1,1. Tại gốc, hai cây con 2 và 3 cùng size 4; chọn 2 theo ID nhỏ hơn.",
       "[CLICK 2] Nối các cạnh nặng thành chuỗi. Khi bằng nhau, Cây B chọn ID nhỏ: 4→7 và 6→9. Đây là quy ước xác định thứ tự, không ảnh hưởng bậc độ phức tạp."
     ]
   },
@@ -179,7 +179,7 @@ const SLIDE_CONTENT = [
     "time": 40,
     "notes": [
       "DFS thứ nhất tính size và heavy (Slide 16). DFS thứ hai đặt cur=1, gán head và pos, đi con nặng trước rồi mới đi các con nhẹ theo ID.",
-      "[CLICK 1] Điền chuỗi 1,2,4,7. [CLICK 2] Điền 8. [CLICK 3] Điền 5. [CLICK 4] Điền 3,6,9. [CLICK 5] Điền 10. Cùng chuỗi giữ nét/màu từ cây xuống mảng.",
+      "[CLICK 1] Điền chuỗi 1,2,4,7. [CLICK 2] Điền 8. [CLICK 3] Điền 3,6,9. [CLICK 4] Điền 10. [CLICK 5] Điền 5. Cùng chuỗi giữ nét/màu từ cây xuống mảng.",
       "Không dùng ví dụ HLD bổ sung 0-based của Cây A ở cuối DOCX: phần chính dùng Cây B và pos 1-based."
     ]
   },
@@ -189,7 +189,7 @@ const SLIDE_CONTENT = [
     "time": 55,
     "notes": [
       "Bộ giá trị theo DOCX trên đường 8–4–2–1–3–6–10: 6,3,7,4,5,8,10. Các đỉnh 5,7,9 chưa được gán trong DOCX, đánh dấu * là mẫu.",
-      "[CLICK 1] Head 8 và 10 cùng sâu 3, lấy phía u: [5,5], max=6; u→4. [CLICK 2] Lấy phía v: [10,10], max=10; v→6. [CLICK 3] Lấy [7,8], PHẢI gồm cả 3 và 6, max đoạn=8; v→1. [CLICK 4] Cùng chuỗi, lấy [1,3], max đoạn=7. Tổng max=10.",
+      "[CLICK 1] Head 8 và 10 cùng sâu 3, lấy phía u: [5,5], max=6; u→4. [CLICK 2] Lấy phía v: [9,9], max=10; v→6. [CLICK 3] Lấy [6,7], PHẢI gồm cả 3 và 6, max đoạn=8; v→1. [CLICK 4] Cùng chuỗi, lấy [1,3], max đoạn=7. Tổng max=10.",
       "Mở demo cập nhật value[10]=1, chạy lại: max(6,1,8,7)=8. Đoạn lấy không đổi, dữ liệu và max thay đổi."
     ]
   },
@@ -256,9 +256,9 @@ SLIDE_CONTENT[10].notes = [
   'Web demo có DFS đầy đủ, đổi cặp u/v và truy vấn bằng Sparse Table.'
 ];
 SLIDE_CONTENT[19].notes = [
-  'Cây B: giá trị của các đỉnh 8,4,2,1,3,6,10 lần lượt 6,3,7,4,5,8,10. Các đỉnh chưa có giá trị trong DOCX dùng mẫu và đánh dấu *. Đây là giá trị tại đỉnh, khác trọng số cạnh ở Slide 12.',
-  '[CLICK 1] [5,5], đỉnh 8, max đoạn 6, tích lũy 6. [CLICK 2] [10,10], đỉnh 10, max đoạn 10, tích lũy 10. [CLICK 3] [7,8], đỉnh 3 và 6, max đoạn 8, tích lũy 10. [CLICK 4] [1,3], đỉnh 1,2,4, max đoạn 7, tích lũy 10.',
-  'Bước ba dùng [7,8] đã hiệu chỉnh. Bốn đoạn phủ đúng đường 8–4–2–1–3–6–10.',
+  'Cây B: giá trị của các đỉnh 8,4,2,1,3,6,10 lần lượt 6,3,7,4,5,8,10. Các đỉnh chưa có giá trị trong DOCX dùng mẫu và đánh dấu *. Đây là cùng bộ giá trị tại đỉnh đã giới thiệu ở Slide 12.',
+  '[CLICK 1] [5,5], đỉnh 8, max đoạn 6, tích lũy 6. [CLICK 2] [9,9], đỉnh 10, max đoạn 10, tích lũy 10. [CLICK 3] [6,7], đỉnh 3 và 6, max đoạn 8, tích lũy 10. [CLICK 4] [1,3], đỉnh 1,2,4, max đoạn 7, tích lũy 10.',
+  'Bước ba dùng [6,7] đã hiệu chỉnh. Bốn đoạn phủ đúng đường 8–4–2–1–3–6–10.',
   'Chạy demo ngay trên trang này. Bấm Giá trị 10→1 rồi Từng bước để ra max=8. Ví dụ gốc khôi phục cả giá trị và cặp (8,10). Demo đầy đủ cho sửa giá trị bất kỳ đỉnh nào; Về slide giữ đúng nhịp.'
 ];
 SLIDE_CONTENT.push({title:'Cảm ơn đã lắng nghe',label:'',time:0,notes:['Cảm ơn thầy và các bạn đã lắng nghe. Nhóm xin nhận câu hỏi và góp ý.']});

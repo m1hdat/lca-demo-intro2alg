@@ -14,6 +14,9 @@ context.motion.play(root([label]),context.motion.capture(root([oldLabel])));
 assert.equal(label.calls.length,1);assert.equal(label.calls[0].frames.length,3);assert.equal(label.calls[0].frames[1].transform,`translate(${context.coords[4][0]}px,${context.coords[4][1]}px)`);
 assert.equal(label.calls[0].frames[0].offset,0);assert.equal(label.calls[0].frames.at(-1).offset,1);assert(label.calls[0].frames[1].offset>0&&label.calls[0].frames[1].offset<1);assert.equal(label.calls[0].options.duration,760);
 const trial=new Shape({'data-motion':'label-u','data-node':'2','data-scene':'A',transform:'translate(270,180)'});
+// New general-tree edges must also drive the same parent-by-parent label motion.
+const generalTarget=new Shape({'data-motion':'label-u','data-node':'7','data-scene':'A'});
+assert.deepEqual(Array.from(context.motion.moveFrames({node:13},generalTarget),f=>f.transform),[13,1,3,7].map(n=>`translate(${context.coords[n][0]}px,${context.coords[n][1]}px)`));
 context.motion.play(root([trial]),context.motion.capture(root([label])));assert.equal(trial.calls.length,0);
 const edge=new Shape({'data-motion':'edge-8',class:'edge active-edge u-edge'});
 context.motion.play(root([edge]),new Map());assert.equal(edge.calls[0].options.duration,560);assert.equal(edge.calls[0].frames[0].strokeDashoffset,200);

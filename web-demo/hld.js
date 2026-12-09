@@ -1,7 +1,9 @@
 /* Deterministic heavy-first decomposition, with an actual segment tree. */
-// Shared 15-node tree for the opening examples and all static LCA methods.
-const TREE_A = Array.from({length:14},(_,i)=>`(${Math.floor((i+2)/2)},${i+2})`).join(',');
-const TREE_B = '(1,2),(1,3),(2,4),(2,5),(4,7),(4,8),(3,6),(6,9),(6,10)';
+// The first tournament keeps its original binary tree. Other examples use
+// fixed irregular trees so reset/re-entry preserves every animation trace.
+const OPENING_TREE = Array.from({length:14},(_,i)=>`(${Math.floor((i+2)/2)},${i+2})`).join(',');
+const TREE_A = '(1,2),(1,3),(1,6),(1,13),(2,4),(2,5),(3,7),(4,8),(4,9),(5,10),(5,11),(6,12),(7,14),(7,15)';
+const TREE_B = '(1,2),(1,3),(1,5),(2,4),(4,7),(4,8),(3,6),(6,9),(6,10)';
 const LOADS = [0,4,7,5,3,2,8,1,6,2,10];
 const SAMPLE_LOAD_NODES = [5,7,9];
 const EDGE_WEIGHTS = {2:5,3:7,4:9,5:10,6:15,7:1,8:3,9:6,10:12};
